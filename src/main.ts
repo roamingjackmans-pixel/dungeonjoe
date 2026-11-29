@@ -27,6 +27,7 @@ import type { ClassId } from './game/types';
 import { ReadThroughStore, SETTINGS_KEY, browserStore, useStore } from './engine/settings';
 import { applyFlashRun, planFlashRun } from './flash/setup';
 import { FlashController } from './flash/controller';
+import { installUpdateCheck } from './ui/update';
 
 const params = new URLSearchParams(location.search);
 
@@ -78,6 +79,19 @@ function boot(): void {
   guestHooks.toLobby = (save, net) => a.scenes.go(new LobbyScene(save, { role: 'guest', guest: net }));
 
   installFriends();
+  // new versions reach an installed app too (D469); not in the test panes, which reload nothing
+  if (!params.has('auto') && !params.has('net')) {
+    installUpdateCheck({
+      onTitle: () => a.scenes.current instanceof TitleScene,
+      leave: () => {
+        const s = a.scenes.current;
+        if (s instanceof LobbyScene || s instanceof GuestRunScene || (s instanceof RunScene && s.net)) return false;
+        // a solo run is saved first, as "Save and quit" does
+        if (s instanceof RunScene) s.persist();
+        return true;
+      },
+    });
+  }
 
   const auto = params.get('auto');
   if (params.has('arena')) a.scenes.set(new ArenaScene());

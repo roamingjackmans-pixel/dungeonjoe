@@ -23,6 +23,7 @@ import { adoptGlobalPad, padOwnerName, shareAsGlobalPad } from '../../engine/pad
 import { refreshTouchControls } from '../touchControls';
 import { btn, chosenFocus, clearEl, focusContentStart, h, layer } from '../dom';
 import { canPromptInstall, installSteps, isInstalledApp, onInstallChange, promptInstall } from '../install';
+import { isNewerVersion, latestVersion, updateTo } from '../update';
 import { GLYPH_LABEL, glyphEl, inputGlyphEl, inputText, padStyle, promptStyle, refreshGlyphs, type GlyphAction, type GlyphInput } from '../glyphs';
 
 type Tab = 'video' | 'audio' | 'controls' | 'gamepad' | 'coop' | 'game';
@@ -639,6 +640,31 @@ export function openSettings(onClose: () => void, opts: SettingsOpts = {}): HTML
     if (offline) {
       el.appendChild(h('div', { class: 'bind-notice' }, 'You are playing the downloaded copy. The newest version is always at josephjackman.com/games/dungeonjoe/.'));
     } else {
+      // ---- the version, and a way to fetch a newer one by hand (D469)
+      el.appendChild(h('h3', null, 'Version'));
+      const ver = h('div', { class: 'small dim-text', 'data-testid': 'update-status' }, `You are playing ${__GAME_VERSION__}. New versions load by themselves; this checks right now.`);
+      const checkBtn = btn('Check for updates', () => {
+        ver.textContent = 'Checking…';
+        void latestVersion().then((v) => {
+          if (!ver.isConnected) return;
+          clearEl(updRow);
+          updRow.append(checkBtn, ver);
+          if (!v) ver.textContent = `Could not reach the server. You are playing ${__GAME_VERSION__}.`;
+          else if (!isNewerVersion(v, __GAME_VERSION__)) ver.textContent = `${__GAME_VERSION__} is the newest version.`;
+          else {
+            ver.textContent = `${v} is out (you have ${__GAME_VERSION__}).`;
+            // Settings over a solo run saves it first, as Save and quit does; co-op waits until the game is over
+            const go = btn(`Update to ${v}`, () => {
+              if (!updateTo(v)) ver.textContent = 'Finish this co-op game first, then update.';
+            }, 'primary');
+            go.setAttribute('data-testid', 'update-now');
+            updRow.insertBefore(go, ver);
+          }
+        });
+      });
+      checkBtn.setAttribute('data-testid', 'update-check');
+      const updRow = h('div', { class: 'row', style: 'gap:8px;align-items:center' }, checkBtn, ver);
+      el.appendChild(updRow);
       // ---- the installable app (D135), the way Alt Whisker Wars does it
       el.appendChild(h('h3', null, 'Install the app (best for Steam)'));
       el.appendChild(

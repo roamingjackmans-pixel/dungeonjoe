@@ -26,6 +26,33 @@ function gameVersion(): string {
   return `${major}.${minor}.${patch}`;
 }
 
+/** worked out once, so the build, the dev server and version.json always agree */
+const GAME_VERSION = gameVersion();
+
+/**
+ * version.json (D469): what a running game asks to learn that a newer version is out (src/ui/update.ts). Written into
+ * the build and served by the dev server; the offline single-file copy has nowhere to ask, so it gets none.
+ */
+function versionFilePlugin(): Plugin {
+  const body = `${JSON.stringify({ version: GAME_VERSION })}\n`;
+  return {
+    name: 'dungeonjoe-version-file',
+    apply: (_config, env) => env.mode !== 'offline',
+    configureServer(server) {
+      const path = server.config.base + 'version.json';
+      server.middlewares.use((req, res, next) => {
+        if ((req.url ?? '').split('?')[0] !== path) return next();
+        res.setHeader('Content-Type', 'application/json');
+        res.setHeader('Cache-Control', 'no-store');
+        res.end(body);
+      });
+    },
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'version.json', source: body });
+    },
+  };
+}
+
 /**
  * The installable app's PNG icons (D135), drawn in code by scripts/icon.mjs: written into the build next to
  * manifest.webmanifest, and served by the dev server so installing works there too. Drawn once, on first use.
@@ -55,10 +82,10 @@ function appIconsPlugin(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [appIconsPlugin()],
+  plugins: [appIconsPlugin(), versionFilePlugin()],
   base: '/games/dungeonjoe/',
   define: {
-    __GAME_VERSION__: JSON.stringify(gameVersion()),
+    __GAME_VERSION__: JSON.stringify(GAME_VERSION),
   },
   build: {
     target: 'es2022',

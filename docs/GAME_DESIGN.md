@@ -1159,6 +1159,10 @@ place to find **neon legendary armor** (D442, CONTENT_ITEMS §5).
   sticks and a full pad; Auto / Always / Off, size and opacity; D143). The overlay hides itself fully (D441) when a
   real controller is used in Auto (a pad plugged into the phone), or with its **✕ Hide** button beside Full screen;
   the next touch on the screen brings it back. Off hides it for good.
+- **New versions** (D469): the game asks the server for `version.json` after it starts, when it comes back to the
+  screen and every 10 minutes. On the title screen right after a start it updates by itself; otherwise a banner offers
+  Update now (a solo run is saved first; co-op waits). Settings → Game shows the version and Check for updates. This
+  is how an installed app on a phone, which the system resumes instead of reloading, gets new versions.
 - **Triggers sent as axes** (D468): Chrome on Android gives a controller it does not know its own layout, with LT / RT
   as axes 4 / 5 (resting at −1) instead of buttons; on Android such a pad's LT / RT are read from there (older Chrome:
   RT on the right stick's Y, which then stops counting as aim). Anywhere, the rebinding capture also takes a pushed
