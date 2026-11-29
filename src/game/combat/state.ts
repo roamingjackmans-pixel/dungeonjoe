@@ -31,14 +31,25 @@ export function statusActive(e: Entity, s: StatusId, now: number): boolean {
   return !!e.st && e.st.active[s] > now;
 }
 
-/** Movement/attack speed multiplier from Chill, Freeze (boss), slows, buffs, time bubbles. */
+/** D472: Chill slows an enemy (a boss too) 15%, half what it did; a player still 30% (attacks and movement). */
+export const CHILL_SPEED_ENEMY = 0.85;
+export const CHILL_SPEED_PLAYER = 0.7;
+
+/** D472: how long a Freeze holds a boss: it stands still this long, its attack waiting with it, then carries on. */
+export const BOSS_FREEZE_S = 0.5;
+
+/** A boss, or the second body of a boss that splits in two (BossPhase.passive.splitBody, EnemyC.linkedTo). */
+export function isBossBody(e: Entity): boolean {
+  return !!e.en && (e.en.isBoss || e.en.linkedTo > 0);
+}
+
+/** Movement/attack speed multiplier from Chill, slows, buffs, time bubbles. */
 export function speedMult(e: Entity, w: World): number {
   const now = w.time;
   let m = 1;
-  if (statusActive(e, 'chill', now)) m *= 0.7;
+  if (statusActive(e, 'chill', now)) m *= e.en ? CHILL_SPEED_ENEMY : CHILL_SPEED_PLAYER;
   if (e.en) {
     if (e.en.slowUntil > now) m *= e.en.slowMult;
-    if (e.en.isBoss && hasControl(e, 'freeze', now)) m *= 0.5;
   }
   if (e.pl) m *= e.pl.timeSlow;
   m *= 1 + buffSum(e, 'moveSpeedPct', now);

@@ -12,11 +12,11 @@ import { World, type Entity } from '../../src/game/world';
 import { Room } from '../../src/game/room';
 import { Rng } from '../../src/engine/rng';
 import { newCharacter } from '../../src/game/player/character';
-import { attackCost, attackSpeedOf, spawnPlayer, weaponSpec } from '../../src/game/player/player';
+import { spawnPlayer } from '../../src/game/player/player';
 import { castSpeedFor, spellPowerMult } from '../../src/game/skills/use';
 import { attackDamage, spawnEnemy } from '../../src/game/enemies/spawn';
 import { bossDefOf, bossPhaseCheck, phaseFloor } from '../../src/game/combat/bossPhase';
-import { GRADE_MULT, ngGrowth, attackStaminaCost, damageAfterDefense, levelCost, itemLevelFor, enemyShardMult } from '../../src/game/combat/formulas';
+import { GRADE_MULT, ngGrowth, attackStaminaCost, damageAfterDefense, levelCost, itemLevelFor, enemyShardMult, glowenCycleMult } from '../../src/game/combat/formulas';
 import { EXPECTED_LEVEL, zoneShardNeed, zoneShardYield } from '../../src/game/procgen/tuning';
 import { generateZone } from '../../src/game/procgen/zone';
 import { planRoom, planShards } from '../../src/game/procgen/waves';
@@ -32,7 +32,8 @@ import { ARMOR_GEM_FAMILIES, GEMS, WEAPON_GEM_FAMILIES, gemDropLevel, makeGem } 
 import { expectedReinforce, reinforceGlowen, reinforceDmgMult as reinforceMult, MAX_REINFORCE } from '../../src/data/essence';
 import { RARITY_POWER } from '../../src/data/proficiency';
 import { makeItem } from '../../src/game/items/make';
-import type { BossDef, ClassId, DamageType, EffectDef, Gem, Item, Rarity, StatId, WeaponDef } from '../../src/game/types';
+import type { BossDef, ClassId, DamageType, EffectDef, Gem, Item, Rarity, StatId } from '../../src/game/types';
+import { effDmg, lightDps, type Dps } from './measure';
 
 const OUT = 'docs/balance/report.md';
 const CYCLES = [0, 1, 2, 3, 4, 5, 6, 7, 10] as const;
@@ -267,90 +268,6 @@ function buildPlayer(b: Build, level: number, zone: number, cycle: number, gems:
   const w = new World(`pl:${b.name}:${zone}:${cycle}`, Room.empty());
   const p = spawnPlayer(w, c, 0, true, 400, 368);
   return { w, p };
-}
-
-interface Dps {
-  burst: number;
-  sustained: number;
-  perSwing: number;
-  staminaPerHit: number;
-}
-/** Light-attack damage per second with the real damage spec, swing timings, attack speed and stamina. */
-function lightDps(w: World, p: Entity, wpn: WeaponDef = p.pl!.derived.weapon): Dps {
-  const d = p.pl!.derived;
-  const spd = attackSpeedOf(w, p);
-  let dmg = 0;
-  let time = 0;
-  const n = wpn.combo.length;
-  wpn.combo.forEach((s, i) => {
-    const spec = weaponSpec(w, p, s.mult);
-    // a thrown ring that comes back (Chakrams, D320) hits the same target twice
-    const passes = s.hitbox.shape === 'proj' && s.hitbox.returns ? 2 : 1;
-    dmg += Object.values(spec.dmg).reduce((a, b) => a + (b ?? 0), 0) * passes;
-    const last = i === n - 1;
-    // a queued swing starts 45% into the recovery; the last one's recovery is 15% longer and runs out (player.ts)
-    time += (s.windupMs + s.activeMs + s.recoverMs * (last ? 1.15 : 0.45)) / 1000 / spd;
-  });
-  // a bow or crossbow that charges (D88): a full charge, if that is the better rate
-  const ch = wpn.ranged?.chargeS && n === 1 ? wpn.ranged : null;
-  if (ch?.chargeS) {
-    const s = wpn.combo[0]!;
-    const cdmg = Object.values(weaponSpec(w, p, s.mult * (ch.chargeMult ?? 1)).dmg).reduce((a, b) => a + (b ?? 0), 0);
-    const ctime = (Math.max(s.windupMs / 1000 / spd, ch.chargeS) + (s.activeMs + s.recoverMs * 1.15) / 1000 / spd);
-    if (cdmg / ctime > dmg / time) {
-      dmg = cdmg;
-      time = ctime;
-    }
-  }
-  const perSwing = dmg / n;
-  const burst = dmg / time;
-  const cost = attackCost(w, p, wpn.stamina);
-  // swing until the bar is empty (each swing needs its full cost), then wait out the delay and refill
-  const swings = Math.max(1, Math.floor(d.maxStam / Math.max(1, cost)));
-  const burstT = (swings * time) / n;
-  const refill = 0.6 + (swings * cost) / Math.max(1, d.regen);
-  const sustained = (swings * perSwing) / (burstT + refill);
-  return { burst, sustained, perSwing, staminaPerHit: cost };
-}
-
-/** Single-target damage of an effect list, in units of `base` (spells) or `mult` (skills). */
-function effDmg(effs: EffectDef[] | undefined, key: 'base' | 'mult'): number {
-  let t = 0;
-  for (const e of effs ?? []) {
-    switch (e.op) {
-      case 'damage': {
-        // scattered circles (Comet Barrage): the share that lands on one target of about 40 px radius
-        const pat = e.pattern;
-        const share = pat.kind === 'randomCircles' ? pat.n * Math.min(1, ((pat.r + 40) / Math.max(1, pat.within ?? pat.r * 4)) ** 2) : 1;
-        t += (e[key] ?? 0) * (e.ticks ?? 1) * share;
-        break;
-      }
-      case 'zone':
-        t += (e.durationS / Math.max(0.05, e.tickS)) * effDmg(e.tick, key) + (e.burst ? effDmg([e.burst], key) : 0);
-        break;
-      case 'channel':
-        t += (e.durationS / Math.max(0.05, e.tickS)) * effDmg(e.tick, key);
-        break;
-      case 'chain':
-        t += effDmg([e.hit], key);
-        break;
-      case 'repeat':
-        t += e.count * effDmg([e.effect], key);
-        break;
-      case 'sequence':
-        t += e.steps.reduce((s, x) => s + effDmg([x.effect], key), 0);
-        break;
-      case 'charge':
-        t += e.maxMult * effDmg([e.release], key);
-        break;
-      case 'dash':
-        t += effDmg([e.hitOnEntry, e.hitOnExit, e.hitOnLand].filter((x): x is EffectDef => !!x), key);
-        break;
-      default:
-        break;
-    }
-  }
-  return t;
 }
 
 interface SpellRow {
@@ -745,6 +662,12 @@ function section5(): void {
   out('Reinforcement: each +1 is +20% (×4 at +15), against rarity steps of ×1.06–×1.28. Glowen per step:');
   out();
   out(table(['+', ...Array.from({ length: MAX_REINFORCE }, (_, i) => `+${i + 1}`)], [['Glowen', ...Array.from({ length: MAX_REINFORCE }, (_, i) => r0(reinforceGlowen(i)))], ['Power', ...Array.from({ length: MAX_REINFORCE }, (_, i) => `×${r2(reinforceMult(i + 1))}`)]]));
+  out();
+  // D471: Glowen from the world keeps pace with the Shards enemies carry, cycle by cycle
+  out("Glowen across New Game+ (D471): every Glowen drop (kill puffs, wisps, chests, bosses, reliquaries) is its first-playthrough amount for the zone × this, the same step from the first playthrough's zone that Shards from enemies take (`enemyShardMult`). In brackets, a zone boss's Glowen.");
+  out();
+  const gCycles = CYCLES.filter((c) => c > 0);
+  out(table(['Cycle', ...ZONES.map((z) => `Z${z}`)], gCycles.map((c) => [cycleName(c), ...ZONES.map((z) => `×${r2(glowenCycleMult(z, c))} (${r0(150 * z * glowenCycleMult(z, c))})`)])));
   out();
   const rarSpread = RARITY_POWER.legendary / RARITY_POWER.common;
   if (reinforceMult(MAX_REINFORCE) / rarSpread > 2.5) find(3, 'Gear power', `Reinforcement reaches ×${r2(reinforceMult(MAX_REINFORCE))} at +${MAX_REINFORCE}, while the whole rarity ladder is ×${r2(rarSpread)}: a +15 common out-hits a +0 legendary ${r1(reinforceMult(MAX_REINFORCE) / rarSpread)}×, so drops matter little once reinforcement starts.`, 'Either flatten reinforcement (e.g. +10% a step) or widen rarity power, so finding better gear stays exciting in NG+.');

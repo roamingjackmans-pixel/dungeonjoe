@@ -404,7 +404,7 @@ weapon; off-hand Leech heals on those hits only. Fleetfoot (dodge) counts only f
 | **Dawn** | weapon | 13.2 | +13.2% of the hit as Holy (added on top, D283) | `#ffe98a` |
 | **Dusk** | weapon | 13.2 | +13.2% of the hit as Void (added on top, D283) | `#8a8396` |
 | **Leech** | weapon | 0.4 (×4) | 1.6% of max HP a hit (lifesteal, D325; ×4 by D355); in a weapon ×1.5 Medium, ×2 Slow, and shown so (D371, D386) | `#8a1020` |
-| **Vigor** | weapon | 16 | −16% stamina costs | `#2aa198` |
+| **Vigor** | weapon | 11.1 | −11.1% stamina costs; a full perk (Lv 50, Orange +50%) −50%, and the Vigor gems in one weapon cut −50% at most together (D470; was 16, −72% a full perk) | `#2aa198` |
 | **Bulwark** | armor | 16 | +16 defense to all types | `#9a9aa6` |
 | **Hearth** | armor | 8 | +8% max HP | `#e0705a` |
 | **Zephyr** | armor | 11.2 | +11.2% stamina regeneration (D356, was 16) | `#a8e6cf` |
@@ -425,7 +425,7 @@ selling one pays half the listed price.
 |---|---|---|
 | **Throwing Knife** | 15 | Thrown: 16 physical (scales with item level), Bleed 20. |
 | **Firebomb** | 30 | Lobbed: circle(90) 60 Fire, Burn 50, fire puddle 3 s. |
-| **Frost Jar** | 35 | Lobbed: circle(100) Freeze 1.5 s on non-bosses; Chill 60 on bosses. |
+| **Frost Jar** | 35 | Lobbed: circle(100), Chill 60 and Freeze 1.5 s; a boss is held 0.5 s instead, its attack waiting (D472). |
 | **Holy Water** | 40 | You and allies within 120 px: clear all statuses; 40 Holy burst to undead and void. |
 | **Stamina Tonic** | 25 | +60 stamina instantly, +50% stamina regen for 6 s. |
 | **Lure** | 30 | Throws a decoy that taunts enemies within 300 px for 4 s (bosses 2 s). |
@@ -461,7 +461,9 @@ Instructor's Legendary, Gary's NG+ Legendaries.
   player.
 - **Slot roll**: weapon 35, shield 15, staff 5, talisman 5, head 12, body 14, legs 10, ring 4.
 - **Glowen** (D83): every kill has a 35% chance of a puff of (4 + 2 × zone) × the role's share (swarm 0.3, fodder 1,
-  others 1.5, Elite 4).
+  others 1.5, Elite 4). Every Glowen drop (puffs, wisps 60 × zone, chests 25 / 60 × zone, bosses 150 × zone,
+  reliquaries 300 × zone) is × `glowenCycleMult` in New Game+, the Shard curve's step from the first playthrough's same
+  zone: NG+1 ×9.1 at zone 1 … ×1.35 at zone 8, then ×1.1 a cycle (D471).
 - **Consumables**: 8% of chests give a bundle of 3–6 of one kind; fodder 3% a single knife or bomb.
 - **Sell values**: gear Common 10, Uncommon 25, Rare 60, Epic 150, Legendary 400, × (1 + 0.3 (ilvl − 1)); gems as §10;
   consumables half their listed price (buying costs twice it, D309). Sell all returns socketed gems to your pouch; selling one item on its own sells its gems with

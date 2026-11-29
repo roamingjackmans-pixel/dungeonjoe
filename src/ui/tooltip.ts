@@ -6,7 +6,7 @@ import { SHIELDS, SHIELD_POISE, shieldStability, shieldValues } from '../data/sh
 import { CASTING_TOOLS } from '../data/castingTools';
 import { neonOf } from '../data/neon';
 import { RINGS, bandAmount, bandStat } from '../data/rings';
-import { GEMS, GEM_QUALITIES, gemColor, gemLevel, gemKind, gemKindLabel, gemTitle, perkName, perkQuality, perkRollText, perkText } from '../data/gems';
+import { GEMS, GEM_QUALITIES, VIGOR_MAX_CUT, gemColor, gemLevel, gemKind, gemKindLabel, gemTitle, perkName, perkQuality, perkRollText, perkText } from '../data/gems';
 import type { GemPerk } from '../game/types';
 import { LEGENDARY_POWERS, LEGENDARY_FLAVOR } from '../data/legendaries';
 import { SET_PERKS, SET_STEPS, setEffectText, setStep, type SetPerkDef } from '../data/setPerks';
@@ -551,6 +551,7 @@ export function gemTooltip(g: Gem, inItem?: Item | null): HTMLElement {
     h('div', null, gemKindChip(g)),
     ...gemPerkLines(g, lm),
     ...(leech ? [h('div', { class: 'small dim-text' }, tag ? `Leech heals ×${lm} in this ${tag} weapon.` : 'Leech heals ×1.5 in a Medium weapon and ×2 in a Slow one (as shown once socketed).')] : []),
+    ...(g.perks.some((p) => p.family === 'vigor') ? [h('div', { class: 'small dim-text', 'data-testid': 'gem-vigor-note' }, `Vigor: −${Math.round(VIGOR_MAX_CUT * 100)}% at most (a Lv 50 Orange perk); the Vigor in one weapon adds up to no more than that.`)] : []),
     ...(status ? [h('div', { class: 'small dim-text', 'data-testid': 'gem-buildup-note' }, tag ? `Status buildup ×${lm} in this ${tag} weapon (per hit).` : 'Status buildup is per hit: ×1.5 in a Medium weapon and ×2 in a Slow one (as shown once socketed).')] : []),
     h('div', { class: 'small dim-text' }, gemKind(g) === 'armor' ? 'Armor sockets only.' : 'Weapon sockets only.', g.perks.length > 1 ? ' Each perk upgrades on its own.' : ''),
     h('div', { class: 'small dim-text' }, 'Rolls: ', ...GEM_QUALITIES.flatMap((qd, i) => [i ? ' · ' : '', h('span', { style: `color:${qd.color}` }, qd.label)]), ' (−50% … +50%). Level 1–50: ×0.25 … ×3.'),

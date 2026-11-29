@@ -8,7 +8,7 @@ import { CASTING_TOOLS, toolBash } from '../../data/castingTools';
 import { armorPieceDefense } from '../../data/armor';
 import { AFFIXES, affixBuildup } from '../../data/affixes';
 import { SET_PERKS, setStep } from '../../data/setPerks';
-import { GEMS, gemBuildup, perkValue } from '../../data/gems';
+import { GEMS, VIGOR_MAX_CUT, gemBuildup, perkValue } from '../../data/gems';
 import { SPEED_TAG_MULT, speedTag } from '../../data/weapons';
 import { RINGS, ballastPoise, bandAmount, bandStat } from '../../data/rings';
 import { castMoveMult, slickCast, dodgeRecharge, itemSkillCount, maxHP, maxStamina, staminaRegen, weaponScaling, toolMult, weaponBase, gradeDamageMult } from '../combat/formulas';
@@ -585,7 +585,8 @@ export function computeDerived(c: Character): Derived {
     attackSpeed: Math.min(1.6, 1 + attackSpeedPct + g.attackSpeedPct),
     castSpeed: Math.min(1.6, toolCast * (1 + castSpeedPct + g.castSpeedPct) * slick),
     cdr: Math.min(0.5, cdrPct + g.cdrPct),
-    stamCost: Math.max(0.3, 1 - stamCostPct - g.stamCostPct),
+    // D470: a hand's Vigor gems together cut at most 50%; the ×0.3 floor still holds over everything
+    stamCost: Math.max(0.3, 1 - stamCostPct - Math.min(VIGOR_MAX_CUT, g.stamCostPct)),
     lifesteal: (lifesteal + g.lifesteal) * LIFESTEAL_MULT,
   });
   const mainHand = hand(gemMain, castTool?.def.castSpeed ?? 1);

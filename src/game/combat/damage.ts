@@ -4,7 +4,7 @@ import { affinityMult, elementGlow, enemyElement } from '../elements';
 import { bestiaryDealMult, bestiaryTakenMult } from '../../data/bestiary';
 import { STAMINA_COST_MULT, damageAfterDefense, reviveRequirement } from './formulas';
 import { bossPhaseCheck } from './bossPhase';
-import { addBuff, behind, buffSum, frontOf, hasControl, statusActive } from './state';
+import { addBuff, behind, BOSS_FREEZE_S, buffSum, frontOf, hasControl, isBossBody, statusActive } from './state';
 import { DAMAGE_TYPES, type ControlId, type DamageType, type EffectDef, type StatusId } from '../types';
 import type { DamageSpec, Entity, World } from '../world';
 import type { HitArea, NetAct } from '../net/acts';
@@ -60,6 +60,8 @@ export function applyStatusBuild(w: World, e: Entity, id: StatusId, amount: numb
   amount *= STATUS_BUILD_MULT[id] ?? 1;
   if (st.immune.has(id)) return;
   const now = w.time;
+  // D472: nothing builds Chill while Frozen (enemies, bosses and players); it starts again, from empty, once the freeze ends
+  if (id === 'chill' && st.controls.freeze > now) return;
   if (e.pl) {
     if (e.pl.derived.powers.has('moss_mantle')) amount *= 0.6;
     if (insideSanctuary(w, e)) return;
@@ -139,6 +141,14 @@ export function applyControl(w: World, e: Entity, id: ControlId, durationS: numb
   if (!st || st.immune.has(id)) return;
   if (id === 'freeze' && st.immune.has('chill')) return;
   const now = w.time;
+  // D472: a freeze never stuns a boss (or its second body): it stands still for 0.5 s, whatever the freeze's listed
+  // length, then carries on with the attack it was making (nothing cancelled, no stagger; updateEnemy holds the attack
+  // and its telegraphs). A freeze on one already frozen, or mid phase change, does nothing.
+  if (id === 'freeze' && isBossBody(e)) {
+    if (st.controls.freeze > now || e.en!.phaseTransitionUntil > now) return;
+    st.controls.freeze = now + BOSS_FREEZE_S;
+    return;
+  }
   // a full stun on a player (a freeze, a hold) goes through the one stun rule (D293)
   if (e.pl && isFullStun(id)) {
     const len = startPlayerStun(w, e, durationS);
@@ -1043,7 +1053,7 @@ export function hitEnemy(w: World, attacker: Entity | null, e: Entity, spec: Dam
   poiseHit(w, e, poiseOut, !!spec.guaranteedStagger, o.heavy ?? false);
   const builds: [StatusId, number][] = spec.status.map((s) => [s.id, s.buildup * (1 + (s.id === 'bleed' && attacker ? buffSum(attacker, 'bleedBuildupPct', now) : 0))]);
   for (const [id, b] of builds) applyStatusBuild(w, e, id, b);
-  if (spec.control) applyControl(w, e, spec.control.id, en.isBoss && spec.control.id === 'freeze' ? spec.control.durationS : spec.control.durationS);
+  if (spec.control) applyControl(w, e, spec.control.id, spec.control.durationS);
   if (spec.root && !en.isBoss) en.rootUntil = Math.max(en.rootUntil, now + spec.root);
   if (spec.knockback > 0) knockback(w, e, fromX, fromY, spec.knockback);
   if (spec.pullToSource && attacker && !en.isBoss) pullToward(w, e, attacker);

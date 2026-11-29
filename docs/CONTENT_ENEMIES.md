@@ -233,6 +233,9 @@ Common rules (GAME_DESIGN §7):
 - A phase ends at its HP threshold. A phase that ends at 0% but is not the last ends on the blow that would have
   killed it, and the next phase refills a fresh bar (D253: Ignatius, the Landlord's phase 4).
 - A phase change is an invulnerable transition (2 s by default) that drops the attack in progress.
+- **Frost on a boss (D472):** Chill slows it 15% (as any enemy). A Freeze never stuns it: it stands still for 0.5 s with the
+  attack it was making (its windup and its telegraphs still to land wait too), then carries on; no cancel, no stagger,
+  no Chill builds while it is frozen, and a freeze mid phase change does nothing. A split boss's second body counts as the boss.
 - Phase multipliers (speed, damage) apply to every attack of that phase. Bracketed hit numbers below already include
   the phase's damage multiplier.
 - A boss never repeats the same attack twice in a row and picks by weighted distance.

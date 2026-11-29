@@ -6,7 +6,7 @@ import { ENEMIES } from '../../data/enemies';
 import { addBuff, buffSum } from '../combat/state';
 import { addRevive, applyControl, checkDeath, cleanse, emptySpec, ffVictims, grantBarrier, heal, hitAlly, hitEnemy, hitPlayer, interrupt } from '../combat/damage';
 import { spawnTelegraphs } from '../combat/telegraph';
-import { ENEMY_PROJECTILE_RANGE, spellDamageMult, spellUtility } from '../combat/formulas';
+import { ENEMY_PROJECTILE_RANGE, glowenCycleMult, spellDamageMult, spellUtility } from '../combat/formulas';
 import { ROOM_MAX_X, ROOM_MAX_Y, ROOM_MIN_X, ROOM_MIN_Y, resolvePattern, type PatternCtx, type Shape } from '../combat/patterns';
 import { spawnHazard } from '../systems/hazards';
 import { toolForSchool } from '../player/derived';
@@ -730,7 +730,7 @@ function runOne(w: World, e: EffectDef, ctx: EffectCtx): void {
             t.pl.shardsGained += Math.round(e.shards * k);
             w.emit({ t: 'shardGain', playerId: t.pl.playerId, amount: e.shards * k, x: t.x, y: t.y });
           }
-          if (e.glowen) t.pl.char.glowen += Math.round(e.glowen * Math.max(1, w.zone));
+          if (e.glowen) t.pl.char.glowen += Math.round(e.glowen * Math.max(1, w.zone) * glowenCycleMult(w.zone, w.cycle)); // D471
           // e.flask is deliberately ignored: nothing restores a Thermos charge (D38, tested)
         }
         if (e.staminaRegenPct && e.durationS) addBuff(t, w, { id: 'resource_regen', stat: 'staminaRegenPct', amount: e.staminaRegenPct, durationS: e.durationS, maxStacks: 1, sourceId: ctx.sourceId });

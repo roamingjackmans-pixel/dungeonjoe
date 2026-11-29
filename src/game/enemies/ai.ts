@@ -4,7 +4,7 @@
 import { DEG, angleDiff, circleHit, clamp, dist, turnToward } from '../../engine/math';
 import { applyStatusBuild, emptySpec, grantBarrier, heal, hitPlayer, interrupt } from '../combat/damage';
 import { ENEMY_PROJECTILE_RANGE } from '../combat/formulas';
-import { hasControl, speedMult } from '../combat/state';
+import { hasControl, isBossBody, speedMult } from '../combat/state';
 import { ROOM_MAX_X, ROOM_MAX_Y, ROOM_MIN_X, ROOM_MIN_Y, ROOM_CX, ROOM_CY } from '../combat/patterns';
 import { runEffects } from '../effects/run';
 import { spawnHazard } from '../systems/hazards';
@@ -514,6 +514,19 @@ function triggers(w: World, e: Entity, target: Entity | null, dt: number): void 
   }
 }
 
+/** D472: a frozen boss's telegraphs that have not struck yet keep their place: every clock on them moves on by `dt`. */
+function holdOwnTelegraphs(w: World, e: Entity, dt: number): void {
+  const now = w.time;
+  for (const t of w.entities.values()) {
+    const tg = t.tg;
+    if (!tg || t.removed || tg.ownerId !== e.id || tg.impact <= now) continue;
+    tg.start += dt;
+    tg.impact += dt;
+    tg.end += dt;
+    tg.nextTick += dt;
+  }
+}
+
 export function updateEnemy(w: World, e: Entity, dt: number): void {
   const en = e.en!;
   const hp = e.hp!;
@@ -563,6 +576,12 @@ export function updateEnemy(w: World, e: Entity, dt: number): void {
     if (en.isBoss) tickBossTransition(w, e);
     return;
   }
+  // D472: a frozen boss stands still for its 0.5 s, and so does the attack it is making: the telegraphs it has still to
+  // land wait with it (their clocks move on with the world's), then everything carries on where it was
+  if (isBossBody(e) && hasControl(e, 'freeze', now)) {
+    holdOwnTelegraphs(w, e, dt);
+    return;
+  }
   // boss phase passives: pull toward it, a stationary form, size, projectile speed, blinks (BossPhase.passive)
   if (en.isBoss && tickBossPassive(w, e, dt)) return;
 
@@ -585,7 +604,7 @@ export function updateEnemy(w: World, e: Entity, dt: number): void {
     en.extrasUsed.__hitTp = now;
     teleportAway(w, e, traits.teleportOnHit.distance);
   }
-  if (hasControl(e, 'freeze', now) && !en.isBoss) return;
+  if (hasControl(e, 'freeze', now)) return;
   if (en.stunUntil > now || hp.staggerUntil > now) {
     en.state = 'stagger';
     return;

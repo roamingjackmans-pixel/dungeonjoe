@@ -7,7 +7,7 @@ import { T } from '../room';
 import { DEG, angleDiff, coneHit, dist, lineHit } from '../../engine/math';
 import { attackStaminaCost, flaskHeal, MAX_PROJECTILE_RANGE, STAMINA_COST_MULT } from '../combat/formulas';
 import { addRevive, applyControl, cleanse, emptySpec, ffVictims, heal, hitAlly, hitEnemy, rawDamage, endPlayerStun, typeColor } from '../combat/damage';
-import { buffSum, hasControl, speedMult } from '../combat/state';
+import { buffSum, CHILL_SPEED_PLAYER, hasControl, speedMult } from '../combat/state';
 import { playerTerrainWalkMult } from '../systems/terrain';
 import { computeDerived, weaponHitByType } from './derived';
 import { tryCastSpell, tryUseConsumable, spellKeysAreOffSkills, tryUseSkill, updatePlayerAction } from '../skills/use';
@@ -202,7 +202,7 @@ function canAct(w: World, e: Entity): boolean {
 export function attackSpeedOf(w: World, e: Entity, offHand = false): number {
   const pl = e.pl!;
   let s = (offHand && pl.derived.offWeapon ? pl.derived.off.attackSpeed : pl.derived.attackSpeed) * (1 + buffSum(e, 'attackSpeedPct', w.time));
-  if (e.st && e.st.active.chill > w.time) s *= 0.7;
+  if (e.st && e.st.active.chill > w.time) s *= CHILL_SPEED_PLAYER;
   s *= pl.timeSlow;
   return Math.max(0.3, Math.min(1.6 * pl.timeSlow, s));
 }

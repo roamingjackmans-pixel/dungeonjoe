@@ -30,7 +30,7 @@ Written by `npm run balance:report` (tests/sim/report.sim.ts) from the live data
 24. **Enemy curve** (severity 3.2): NG+3: zone 2 room enemies have 10,968 HP on average, below zone 1's 12,318. *Suggested:* Check the zone roster mix and the HP curve.
 25. **Boss curve** (severity 3.2): NG+1: Foreman Ignatius (zone 5) has 111,403 HP over all phases, below zone 4's boss (113,929). *Suggested:* Raise its baseHp / phase bars, or lower the previous boss.
 26. **Gear power** (severity 3): Reinforcement reaches ×3.25 at +15, while the whole rarity ladder is ×1.28: a +15 common out-hits a +0 legendary 2.5×, so drops matter little once reinforcement starts. *Suggested:* Either flatten reinforcement (e.g. +10% a step) or widen rarity power, so finding better gear stays exciting in NG+.
-27. **Boss curve** (severity 2.9): NG+1: The Bloatking (zone 3) averages 631 a hit, below zone 2's boss (705). *Suggested:* Raise its phase damage multipliers.
+27. **Boss curve** (severity 2.9): NG+1: The Bloatking (zone 3) averages 631 a hit, below zone 2's boss (702). *Suggested:* Raise its phase damage multipliers.
 
 (156 more findings of the same kinds are in the tables below.)
 
@@ -68,7 +68,7 @@ Average hit by role (HP in brackets):
 | Zone | Boss | Phases | HP per phase | Total HP | Avg hit per phase | Biggest hit | Flags |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | The Caretaker | 2 | 1,260 / 1,260 | 2,520 | 59 / 65 | 101 |  |
-| 2 | Mother Spore | 2 | 2,790 / 2,790 | 5,580 | 59 / 90 | 152 |  |
+| 2 | Mother Spore | 2 | 2,790 / 2,790 | 5,580 | 62 / 90 | 152 |  |
 | 3 | The Bloatking | 2 | 3,780 / 3,780 | 7,560 | 86 / 111 | 153 |  |
 | 4 | Vexthorn, the Hollow Stag | 2 | 5,257 / 5,257 | 10,514 | 119 / 167 | 241 |  |
 | 5 | Foreman Ignatius | 2 | 6,417 / 10,697 | 17,114 | 152 / 220 | 388 |  |
@@ -106,7 +106,7 @@ Average hit by role (HP in brackets):
 | Zone | Boss | Phases | HP per phase | Total HP | Avg hit per phase | Biggest hit | Flags |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | The Caretaker | 3 | 14,848 / 22,272 / 22,272 | 59,393 | 519 / 570 / 654 | 1,019 |  |
-| 2 | Mother Spore | 3 | 18,828 / 28,242 / 28,242 | 75,313 | 453 / 687 / 843 | 1,336 |  |
+| 2 | Mother Spore | 3 | 18,828 / 28,242 / 28,242 | 75,313 | 474 / 689 / 839 | 1,336 |  |
 | 3 | The Bloatking | 3 | 24,874 / 37,311 / 37,311 | 99,496 | 471 / 607 / 740 | 963 | ⚠ hits softer than zone 2's boss |
 | 4 | Vexthorn, the Hollow Stag | 3 | 28,482 / 42,723 / 42,723 | 113,929 | 563 / 788 / 938 | 1,308 |  |
 | 5 | Foreman Ignatius | 3 | 41,776 / 34,814 / 34,814 | 111,403 | 626 / 907 / 1,057 | 1,844 | ⚠ less HP than zone 4's boss |
@@ -144,7 +144,7 @@ Average hit by role (HP in brackets):
 | Zone | Boss | Phases | HP per phase | Total HP | Avg hit per phase | Biggest hit | Flags |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | The Caretaker | 3 | 75,414 / 113,121 / 113,121 | 301,657 | 1,250 / 1,372 / 1,576 | 2,455 |  |
-| 2 | Mother Spore | 3 | 88,594 / 132,892 / 132,892 | 354,378 | 954 / 1,448 / 1,777 | 2,814 |  |
+| 2 | Mother Spore | 3 | 88,594 / 132,892 / 132,892 | 354,378 | 999 / 1,451 / 1,767 | 2,814 |  |
 | 3 | The Bloatking | 3 | 104,034 / 156,051 / 156,051 | 416,135 | 1,174 / 1,513 / 1,843 | 2,400 |  |
 | 4 | Vexthorn, the Hollow Stag | 3 | 112,108 / 168,163 / 168,163 | 448,434 | 1,442 / 2,020 / 2,404 | 3,353 |  |
 | 5 | Foreman Ignatius | 3 | 183,482 / 152,902 / 152,902 | 489,286 | 1,656 / 2,400 / 2,797 | 4,879 |  |
@@ -182,7 +182,7 @@ Average hit by role (HP in brackets):
 | Zone | Boss | Phases | HP per phase | Total HP | Avg hit per phase | Biggest hit | Flags |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | The Caretaker | 3 | 201,595 / 302,393 / 302,393 | 806,381 | 2,283 / 2,508 / 2,880 | 4,486 |  |
-| 2 | Mother Spore | 3 | 221,215 / 331,822 / 331,822 | 884,859 | 1,798 / 2,728 / 3,348 | 5,303 |  |
+| 2 | Mother Spore | 3 | 221,215 / 331,822 / 331,822 | 884,859 | 1,881 / 2,734 / 3,329 | 5,303 |  |
 | 3 | The Bloatking | 3 | 245,504 / 368,256 / 368,256 | 982,016 | 2,251 / 2,901 / 3,534 | 4,602 |  |
 | 4 | Vexthorn, the Hollow Stag | 3 | 249,858 / 374,788 / 374,788 | 999,434 | 2,754 / 3,857 / 4,590 | 6,401 |  |
 | 5 | Foreman Ignatius | 3 | 381,124 / 317,604 / 317,604 | 1,016,333 | 3,204 / 4,642 / 5,410 | 9,437 |  |
@@ -220,7 +220,7 @@ Average hit by role (HP in brackets):
 | Zone | Boss | Phases | HP per phase | Total HP | Avg hit per phase | Biggest hit | Flags |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | The Caretaker | 3 | 361,149 / 541,723 / 541,723 | 1,444,594 | 3,927 / 4,313 / 4,953 | 7,715 |  |
-| 2 | Mother Spore | 3 | 400,010 / 600,015 / 600,015 | 1,600,041 | 3,105 / 4,710 / 5,779 | 9,155 |  |
+| 2 | Mother Spore | 3 | 400,010 / 600,015 / 600,015 | 1,600,041 | 3,248 / 4,719 / 5,747 | 9,155 |  |
 | 3 | The Bloatking | 3 | 441,672 / 662,507 / 662,507 | 1,766,686 | 3,882 / 5,003 / 6,094 | 7,936 |  |
 | 4 | Vexthorn, the Hollow Stag | 3 | 455,779 / 683,668 / 683,668 | 1,823,116 | 4,768 / 6,678 / 7,948 | 11,083 |  |
 | 5 | Foreman Ignatius | 3 | 697,838 / 581,533 / 581,533 | 1,860,904 | 5,528 / 8,010 / 9,335 | 16,283 |  |
@@ -258,7 +258,7 @@ Average hit by role (HP in brackets):
 | Zone | Boss | Phases | HP per phase | Total HP | Avg hit per phase | Biggest hit | Flags |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | The Caretaker | 3 | 506,636 / 759,954 / 759,954 | 2,026,544 | 5,215 / 5,727 / 6,577 | 10,245 |  |
-| 2 | Mother Spore | 3 | 570,230 / 855,346 / 855,346 | 2,280,922 | 4,039 / 6,127 / 7,518 | 11,909 |  |
+| 2 | Mother Spore | 3 | 570,230 / 855,346 / 855,346 | 2,280,922 | 4,225 / 6,140 / 7,476 | 11,909 |  |
 | 3 | The Bloatking | 3 | 636,412 / 954,618 / 954,618 | 2,545,649 | 4,884 / 6,295 / 7,668 | 9,986 |  |
 | 4 | Vexthorn, the Hollow Stag | 3 | 658,275 / 987,413 / 987,413 | 2,633,101 | 5,833 / 8,170 / 9,723 | 13,559 |  |
 | 5 | Foreman Ignatius | 3 | 1,008,891 / 840,743 / 840,743 | 2,690,376 | 6,629 / 9,605 / 11,195 | 19,526 |  |
@@ -296,7 +296,7 @@ Average hit by role (HP in brackets):
 | Zone | Boss | Phases | HP per phase | Total HP | Avg hit per phase | Biggest hit | Flags |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | The Caretaker | 3 | 697,330 / 1,045,995 / 1,045,995 | 2,789,319 | 5,916 / 6,497 / 7,462 | 11,623 |  |
-| 2 | Mother Spore | 3 | 775,553 / 1,163,329 / 1,163,329 | 3,102,211 | 4,582 / 6,951 / 8,529 | 13,511 |  |
+| 2 | Mother Spore | 3 | 775,553 / 1,163,329 / 1,163,329 | 3,102,211 | 4,793 / 6,965 / 8,482 | 13,511 |  |
 | 3 | The Bloatking | 3 | 868,876 / 1,303,313 / 1,303,313 | 3,475,502 | 5,541 / 7,142 / 8,698 | 11,328 |  |
 | 4 | Vexthorn, the Hollow Stag | 3 | 894,304 / 1,341,456 / 1,341,456 | 3,577,216 | 6,617 / 9,269 / 11,030 | 15,382 |  |
 | 5 | Foreman Ignatius | 3 | 1,371,668 / 1,143,057 / 1,143,057 | 3,657,782 | 7,520 / 10,897 / 12,700 | 22,151 |  |
@@ -334,7 +334,7 @@ Average hit by role (HP in brackets):
 | Zone | Boss | Phases | HP per phase | Total HP | Avg hit per phase | Biggest hit | Flags |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | The Caretaker | 3 | 922,550 / 1,383,825 / 1,383,825 | 3,690,201 | 6,431 / 7,062 / 8,111 | 12,634 |  |
-| 2 | Mother Spore | 3 | 1,027,496 / 1,541,244 / 1,541,244 | 4,109,984 | 4,980 / 7,556 / 9,270 | 14,686 |  |
+| 2 | Mother Spore | 3 | 1,027,496 / 1,541,244 / 1,541,244 | 4,109,984 | 5,210 / 7,571 / 9,219 | 14,686 |  |
 | 3 | The Bloatking | 3 | 1,143,175 / 1,714,763 / 1,714,763 | 4,572,702 | 6,023 / 7,763 / 9,455 | 12,314 |  |
 | 4 | Vexthorn, the Hollow Stag | 3 | 1,172,759 / 1,759,138 / 1,759,138 | 4,691,035 | 7,193 / 10,075 / 11,990 | 16,720 |  |
 | 5 | Foreman Ignatius | 3 | 1,792,027 / 1,493,357 / 1,493,357 | 4,778,740 | 8,174 / 11,845 / 13,805 | 24,078 |  |
@@ -372,7 +372,7 @@ Average hit by role (HP in brackets):
 | Zone | Boss | Phases | HP per phase | Total HP | Avg hit per phase | Biggest hit | Flags |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | The Caretaker | 3 | 1,525,243 / 2,287,864 / 2,287,864 | 6,100,971 | 22,255 / 24,440 / 28,067 | 43,720 |  |
-| 2 | Mother Spore | 3 | 1,695,946 / 2,543,919 / 2,543,919 | 6,783,784 | 17,235 / 26,147 / 32,081 | 50,821 |  |
+| 2 | Mother Spore | 3 | 1,695,946 / 2,543,919 / 2,543,919 | 6,783,784 | 18,030 / 26,200 / 31,904 | 50,821 |  |
 | 3 | The Bloatking | 3 | 1,886,882 / 2,830,323 / 2,830,323 | 7,547,528 | 20,843 / 26,864 / 32,720 | 42,612 |  |
 | 4 | Vexthorn, the Hollow Stag | 3 | 1,935,711 / 2,903,567 / 2,903,567 | 7,742,845 | 24,892 / 34,866 / 41,492 | 57,860 |  |
 | 5 | Foreman Ignatius | 3 | 2,957,852 / 2,464,878 / 2,464,878 | 7,887,608 | 28,286 / 40,989 / 47,772 | 83,323 |  |
@@ -684,7 +684,7 @@ Gem level 7 (zone 5 drop), +0% roll. Base: 252 DPS, 11.8 average hits to die.
 | Dawn | weapon | +13.2% of the hit as Holy | +8% sustained, +8% burst DPS |  |
 | Dusk | weapon | +13.2% of the hit as Void | +8% sustained, +8% burst DPS |  |
 | Leech | weapon | 0.4% of max HP healed a hit (lifesteal) | — | heals 4.7% max HP per 10 s of attacking |
-| Vigor | weapon | −16% stamina costs | +5% sustained, +0% burst DPS |  |
+| Vigor | weapon | −11.1% stamina costs | +4% sustained, +0% burst DPS |  |
 | Lingering | weapon | +15% spell duration (in a staff or talisman, its school's spells) | — |  |
 | Expanse | weapon | +10% spell area size (in a staff or talisman, its school's spells) | — |  |
 | Bulwark | armour | +16 defense to all types | +5% effective HP |  |
@@ -774,6 +774,19 @@ Reinforcement: each +1 is +20% (×4 at +15), against rarity steps of ×1.06–×
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Glowen | 320 | 464 | 673 | 976 | 1,415 | 2,051 | 2,974 | 4,312 | 6,253 | 9,067 | 13,147 | 19,063 | 27,642 | 40,081 | 58,117 |
 | Power | ×1.15 | ×1.3 | ×1.45 | ×1.6 | ×1.75 | ×1.9 | ×2.05 | ×2.2 | ×2.35 | ×2.5 | ×2.65 | ×2.8 | ×2.95 | ×3.1 | ×3.25 |
+
+Glowen across New Game+ (D471): every Glowen drop (kill puffs, wisps, chests, bosses, reliquaries) is its first-playthrough amount for the zone × this, the same step from the first playthrough's zone that Shards from enemies take (`enemyShardMult`). In brackets, a zone boss's Glowen.
+
+| Cycle | Z1 | Z2 | Z3 | Z4 | Z5 | Z6 | Z7 | Z8 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| NG+1 | ×9.14 (1,370) | ×4.53 (1,358) | ×3.09 (1,389) | ×2.38 (1,431) | ×1.97 (1,476) | ×1.69 (1,523) | ×1.5 (1,571) | ×1.35 (1,620) |
+| NG+2 | ×10.05 (1,507) | ×4.98 (1,494) | ×3.4 (1,528) | ×2.62 (1,574) | ×2.16 (1,623) | ×1.86 (1,675) | ×1.65 (1,728) | ×1.49 (1,782) |
+| NG+3 | ×11.05 (1,658) | ×5.48 (1,644) | ×3.74 (1,681) | ×2.89 (1,731) | ×2.38 (1,786) | ×2.05 (1,843) | ×1.81 (1,901) | ×1.63 (1,960) |
+| NG+4 | ×12.16 (1,824) | ×6.03 (1,808) | ×4.11 (1,849) | ×3.17 (1,904) | ×2.62 (1,964) | ×2.25 (2,027) | ×1.99 (2,091) | ×1.8 (2,156) |
+| NG+5 | ×13.37 (2,006) | ×6.63 (1,989) | ×4.52 (2,034) | ×3.49 (2,095) | ×2.88 (2,161) | ×2.48 (2,230) | ×2.19 (2,300) | ×1.98 (2,372) |
+| NG+6 | ×14.71 (2,207) | ×7.29 (2,187) | ×4.97 (2,238) | ×3.84 (2,304) | ×3.17 (2,377) | ×2.73 (2,453) | ×2.41 (2,530) | ×2.17 (2,609) |
+| NG+7 | ×16.18 (2,427) | ×8.02 (2,406) | ×5.47 (2,462) | ×4.22 (2,535) | ×3.49 (2,615) | ×3 (2,698) | ×2.65 (2,783) | ×2.39 (2,870) |
+| NG+10 | ×21.54 (3,231) | ×10.68 (3,203) | ×7.28 (3,276) | ×5.62 (3,374) | ×4.64 (3,480) | ×3.99 (3,591) | ×3.53 (3,705) | ×3.18 (3,820) |
 
 ## 6. Growth: player against the world
 

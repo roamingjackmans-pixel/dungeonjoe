@@ -44,7 +44,8 @@ export const GEMS: Record<GemFamily, GemDef> = {
   dusk: { family: 'dusk', name: 'Dusk', color: '#8a8396', value: 13.2, text: '+{v}% of the hit as Void', weaponOnly: true, adds: { type: 'void' } },
   // D325: lifesteal is a share of max HP a hit (was 4% of the damage)
   leech: { family: 'leech', name: 'Leech', color: '#8a1020', value: 0.4, text: '{v}% of max HP healed a hit (lifesteal)', weaponOnly: true },
-  vigor: { family: 'vigor', name: 'Vigor', color: '#2aa198', value: 16, text: '−{v}% stamina costs', weaponOnly: true },
+  // D470: a full gem (Lv 50, Orange +50%) is −50%, and one weapon's Vigor adds up to no more than that (was 16: −72% each)
+  vigor: { family: 'vigor', name: 'Vigor', color: '#2aa198', value: 11.1, text: '−{v}% stamina costs', weaponOnly: true },
   bulwark: { family: 'bulwark', name: 'Bulwark', color: '#9a9aa6', value: 16, text: '+{v} defense to all types', armorOnly: true },
   // D260: a share of max HP (was +15 … +45 flat)
   hearth: { family: 'hearth', name: 'Hearth', color: '#e0705a', value: 8, text: '+{v}% max HP', armorOnly: true },
@@ -76,6 +77,9 @@ const LEGACY_TIER_VALUES: Record<GemFamily, readonly number[]> = {
   lingering: [8, 11, 15, 19, 22],
   expanse: [5, 8, 10, 12, 15],
 };
+
+/** D470: the most a hand's Vigor gems cut its stamina costs, together (a single Lv 50 Orange perk reaches it). */
+export const VIGOR_MAX_CUT = 0.5;
 
 export const GEM_FAMILIES = Object.keys(GEMS) as GemFamily[];
 export const WEAPON_GEM_FAMILIES = GEM_FAMILIES.filter((f) => !GEMS[f].armorOnly);

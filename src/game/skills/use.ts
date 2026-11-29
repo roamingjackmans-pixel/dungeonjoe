@@ -7,7 +7,7 @@ import { runEffects } from '../effects/run';
 import { attackStaminaCost, GRADE_MULT, itemLevelFor, itemSkillCount, scalingCurve, toolGradeMult, toolMult } from '../combat/formulas';
 import { CASTING_TOOLS } from '../../data/castingTools';
 import { RARITY_POWER } from '../../data/proficiency';
-import { buffSum } from '../combat/state';
+import { buffSum, CHILL_SPEED_PLAYER } from '../combat/state';
 import { dist } from '../../engine/math';
 import { toolForSchool, type Derived, type SpellSchool } from '../player/derived';
 import type { EffectDef, Item, SkillDef, SpellDef, Stats } from '../types';
@@ -20,7 +20,7 @@ export const SKILL_RECOVER_S = 0.2;
 export function attackSpeedFor(w: World, e: Entity, offHand = false): number {
   const pl = e.pl!;
   let s = (offHand ? pl.derived.off.attackSpeed : pl.derived.attackSpeed) * (1 + buffSum(e, 'attackSpeedPct', w.time));
-  if (e.st && e.st.active.chill > w.time) s *= 0.7;
+  if (e.st && e.st.active.chill > w.time) s *= CHILL_SPEED_PLAYER;
   return Math.max(0.3, Math.min(1.6, s));
 }
 

@@ -447,6 +447,14 @@ export function enemyDmgMult(zone: number, cycle: number): number {
 export function enemyShardMult(zone: number, cycle: number): number {
   return cycleZoneCurve(zone, cycle, 1.1);
 }
+/**
+ * D471: Glowen from the world (kills, wisps, chests, bosses, reliquaries) grows across New Game+ exactly as Shards from
+ * enemies do: the Shard curve's step from the first playthrough's same zone (1 there; NG+1 ×9.1 at zone 1 … ×1.35 at
+ * zone 8, then ×1.1 a cycle). It used to follow the zone alone, the same in every cycle.
+ */
+export function glowenCycleMult(zone: number, cycle: number): number {
+  return cycle <= 0 ? 1 : enemyShardMult(zone, cycle) / enemyShardMult(zone, 0);
+}
 /** Item level of drops, the shop and Gary (D299): zone 1–8 is level 1–8, and each New Game+ cycle adds 8, so every
  * zone of a playthrough drops better gear than the whole playthrough before it (NG+1: 9–16, NG+2: 17–24…). */
 export const ILVL_PER_CYCLE = 8;

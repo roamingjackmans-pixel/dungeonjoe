@@ -64,5 +64,6 @@ npm run test:e2e     # Playwright in Chromium and Firefox (boot, create characte
 npx playwright install chromium firefox   # once, before the first e2e run
 npm run validate:data
 npm run balance:report   # regenerate docs/balance/report.md (about 1 s): curves, time-to-kill, gems, weapons, spells, ranked findings
+npm run balance:scaling  # regenerate docs/balance/scaling_tables.md: weapon damage for the owner's seven stat profiles (D473)
 npm run balance          # slower bot campaigns (docs/balance/campaigns.md, curated in docs/BALANCE_REPORT.md)
 ```

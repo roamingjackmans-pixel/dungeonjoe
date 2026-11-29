@@ -131,6 +131,7 @@ enemyHP     = role HP × enemy's own mult × curve(z, min(c,1), 0.55) × NG1_HP 
 enemyDamage = role hit × enemy's own mult × curve(z, min(c,1), 0.35) × NG1_DMG × ngGrowth(c)
               × zone damage factor × NG+ zone factor (room enemies only)
 enemyShards = role Shards × 5 × zone Shard factor × curve(z, c, 1.1)          (per player, instanced)
+glowen      = first-playthrough amount × curve(z, c, 1.1) / curve(z, 0, 1.1)   (D471: every Glowen drop, §13)
 bossHP      = the same × NG+ boss factor (D301: NG_BOSS_HP, by the boss's zone; NG+2's column from NG+2 on)
 itemLevel   = z + 8c                                                         (D299)
 ```
@@ -492,7 +493,7 @@ colour, and its windups and shots glow in the attack's type.
 | Status | Trigger effect |
 |---|---|
 | Burn | 3% max HP a second for 4 s (bosses take 40% of it) |
-| Chill | builds **twice as fast** as the others (D330); −30% attack speed and move speed for 3 s, +1.5 s on the dodge recharge; a second trigger while Chilled **Freezes** (1.5 s listed) |
+| Chill | builds **twice as fast** as the others (D330); for 3 s an enemy (a boss too) is 15% slower to attack and move, a player 30% slower, with +1.5 s on the dodge recharge (D472); a second trigger while Chilled **Freezes** (1.5 s listed). **Nothing builds Chill while Frozen**: the meter starts again, from empty, once the freeze ends (D472) |
 | Shock | for 3 s the next hit taken is ×1.2 and interrupts; drains 25 stamina |
 | Bleed | players: 12% of max HP at once. Enemies: 10% of **current** HP (at least 3% of max); bosses 5% of current HP |
 | Poison | 2% max HP a second for 8 s (bosses take 40% of it) |
@@ -501,7 +502,7 @@ colour, and its windups and shots glow in the attack's type.
 
 | Control | Effect | Typical listed length |
 |---|---|---|
-| Freeze | cannot act or move (bosses: −50% speed instead) — a **full stun** (§5.6) | 1.5 s |
+| Freeze | cannot act or move — a **full stun** (§5.6). A **boss** (or a split boss's second body) is never stunned: it stands still for **0.5 s**, whatever the listed length, and the attack it was making waits with it (its windup and the telegraphs still to land hold their place), then carries on; nothing is cancelled, no stagger, phase timers run on, a freeze mid phase change or on a boss already frozen does nothing (D472) | 1.5 s (bosses 0.5 s) |
 | Hold (a grab, or a control like Screech) | cannot act; a grab's extra damage lands when it lets go; a teammate hitting the grabber for ≥ 5% of its HP breaks it — a **full stun** | 1.2–2 s |
 | Root | cannot move; can attack, block and cast; a dodge breaks it after 0.5 s | 1–1.5 s |
 | Silence | no weapon skills or spells | 2 s |
@@ -715,7 +716,7 @@ phase, a fallen one called back after 15 s, scaled for the room's zone, gone whe
 ### 7.6 Rewards
 
 Per player: **2–5 items** from the boss rarity row (20 / 35 / 30 / 11 / 4, D84), a **gem 65%** of the time (D281;
-one extra quality roll), 150 × zone Glowen, and Soul Essence (§8.8). 25% of boss kills
+one extra quality roll), 150 × zone Glowen (× the NG+ Glowen step, §13), and Soul Essence (§8.8). 25% of boss kills
 place a **spell reliquary** in the arena (rolled from the world seed, so it is still there on return). The stairs down
 open. Bosses beaten count toward the Thermos (§9.2). Beating a boss adds to the boss's Bestiary entry (§11).
 
@@ -755,7 +756,7 @@ Loot is instanced per player. A player's
 own drops favour weapons that scale with their class's primary stat (+120%), secondary (+60%) or both (+195%, D455); staffs
 count as Brain, talismans as Prayer; HP and Endurance give nothing (D254, D317). A Brain or Prayer class also gets a scaling
 variant that brings its stat 77% of the time (primary) or 56% (secondary) where the weapon type has one, not 35% (D456).
-Most kills also shed a puff of Glowen (35%, D83).
+Most kills also shed a puff of Glowen (35%, D83). Every Glowen drop grows across New Game+ with the Shards (§13, D471).
 
 Every item has its own id; duplicate ids are repaired on load and pickup (D232).
 
@@ -873,7 +874,7 @@ roll bands    = Green −50…−15% (55%) · Blue −15…+10% (30%) · Purple 
 | Brutal | +11% damage | weapon |
 | Ember / Rime / Storm / Dawn / Dusk | **adds** 13.2% of the hit as Fire / Magic (frost) / Magic (lightning) / Holy / Void on top of it, with Burn / Chill / Shock buildup 13.2 × roll a hit, ×1.5 in a Medium weapon and ×2 in a Slow one, shown as a number (D283, D292, D414) | weapon |
 | Leech | 1.6% of max HP healed a hit (lifesteal, D325; ×4 by D355) | weapon |
-| Vigor | −16% stamina costs | weapon |
+| Vigor | −11.1% stamina costs; a full perk (Lv 50, Orange) −50%, and the Vigor in one weapon adds up to −50% at most (D470) | weapon |
 | Bulwark | +16 defense to all types | armor |
 | Hearth | +8% max HP, applied after everything else (D260) | armor |
 | Zephyr | +11.2% stamina regeneration (D356, was 16) | armor |
@@ -881,7 +882,7 @@ roll bands    = Green −50…−15% (55%) · Blue −15…+10% (30%) · Purple 
 | Lingering | +15% spell duration, in a staff or talisman for that school's spells (D399) | weapon |
 | Expanse | +10% spell area size (radius), in a staff or talisman for that school's spells (D399) | weapon |
 
-Caps still hold (attack speed ×1.6, cooldowns −50%, dodge 3 s, stamina cost ×0.3).
+Caps still hold (attack speed ×1.6, cooldowns −50%, dodge 3 s, stamina cost ×0.3; a hand's Vigor −50%, D470).
 
 - **Drops**: enemies **1.69%**, chests **10.14%**, bosses **84.5%** (D281, D371: 30% more), the bonfire shop (one one-perk gem per zone)
   and Gary. Drop level rises from about 1 in zone 1 to 50 by NG+3. **Perks by cycle**: one in the first playthrough;
@@ -1073,6 +1074,11 @@ After The Landlord: credits, then a blue fire offers **Begin Cycle N+1** (D70). 
 
 - Enemy HP, damage and Shards on the NG+ curve (§2.3), room-enemy damage by zone, and zone 8's head counts in every
   zone (§6.3).
+- **Glowen keeps up with the Shards** (D471): every Glowen drop (kill puffs, wisps, chests, bosses, reliquaries) is its
+  first-playthrough amount for the zone × `glowenCycleMult` = the Shard curve's step from the first playthrough's same zone
+  (`enemyShardMult(zone, cycle) / enemyShardMult(zone, 0)`): NG+1 ×9.1 at zone 1 down to ×1.35 at zone 8, then ×1.1 a
+  cycle. A zone 8 boss pays 1,200 in the first playthrough, 1,620 in NG+1, 1,960 in NG+3. Selling already grows with item
+  level (§8.10) and is unchanged.
 - **An Elite in every combat room** (§6.5); a **bonus boss room** in every zone (§7.5).
 - **Third boss phases** in zones 1–7 and the Caretaker's **Last Rites** (§7.3).
 - Item level +c; weapon skills roll E (NG+1) and R (NG+2) (§8.3); gems roll more perks and higher levels; Essence

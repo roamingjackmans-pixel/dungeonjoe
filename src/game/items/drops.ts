@@ -6,7 +6,7 @@ import { gemDropLevel } from '../../data/gems';
 import { CONSUMABLE_CHANCE, DROP_CHANCE, GEM_CHANCE, GLOWEN_PUFF, GLOWEN_WISP_CHANCE, type LootSource } from '../../data/lootTables';
 import { SPELLS } from '../../data/spells';
 import { WEAPON_IDS } from '../../data/weapons';
-import { itemLevelFor } from '../combat/formulas';
+import { glowenCycleMult, itemLevelFor } from '../combat/formulas';
 import { ROOM_ENEMY_MULT } from '../procgen/waves';
 import { favorSecondaries, generateItem, randomGem, type DropFavor } from './generate';
 import { CLASSES, secondaryStats } from '../../data/classes';
@@ -95,7 +95,7 @@ export function enemyDrops(c: DropContext, e: Entity): void {
     if (!en.def.traits?.noShards && rng.chance(GLOWEN_PUFF.chance / divide)) {
       const k = en.elite ? GLOWEN_PUFF.elite : role === 'swarm' ? GLOWEN_PUFF.swarm : role === 'fodder' ? GLOWEN_PUFF.fodder : GLOWEN_PUFF.other;
       const [x, y] = scatter(rng, e.x, e.y);
-      spawnPickup(w, x, y, { kind: 'glowen', forPlayer: pid, amount: Math.max(1, Math.round((4 + 2 * c.zone) * k * (1 + pl.derived.glowenFind))), rarity: 'common' });
+      spawnPickup(w, x, y, { kind: 'glowen', forPlayer: pid, amount: Math.max(1, Math.round((4 + 2 * c.zone) * k * glowenCycleMult(c.zone, cy) * (1 + pl.derived.glowenFind))), rarity: 'common' });
     }
     if (rng.chance((GEM_CHANCE.enemy * (1 + pl.derived.gemFind)) / divide)) {
       const [x, y] = scatter(rng, e.x, e.y);
@@ -107,7 +107,7 @@ export function enemyDrops(c: DropContext, e: Entity): void {
     }
     if (rng.chance(GLOWEN_WISP_CHANCE / divide)) {
       const [x, y] = scatter(rng, e.x, e.y);
-      spawnPickup(w, x, y, { kind: 'glowen', forPlayer: pid, amount: Math.round(60 * c.zone * (1 + pl.derived.glowenFind)), rarity: 'uncommon' });
+      spawnPickup(w, x, y, { kind: 'glowen', forPlayer: pid, amount: Math.round(60 * c.zone * glowenCycleMult(c.zone, cy) * (1 + pl.derived.glowenFind)), rarity: 'uncommon' });
     }
     // Soul Essence (D198), rolled last so the older drops keep their rolls
     const et = essenceTierFor(c.zone, cy);
@@ -162,7 +162,7 @@ export function chestDrops(c: DropContext, chestId: string, kind: 'small' | 'tre
     }
     // a little Glowen always
     const [sx, sy] = scatter(rng, x, y + 20);
-    spawnPickup(w, sx, sy, { kind: 'glowen', forPlayer: pid, amount: Math.round((kind === 'treasure' ? 60 : 25) * c.zone * (1 + pl.derived.glowenFind)), rarity: 'common' });
+    spawnPickup(w, sx, sy, { kind: 'glowen', forPlayer: pid, amount: Math.round((kind === 'treasure' ? 60 : 25) * c.zone * glowenCycleMult(c.zone, cy) * (1 + pl.derived.glowenFind)), rarity: 'common' });
     const et = essenceTierFor(c.zone, cy);
     if (et) {
       const n = kind === 'treasure' ? essenceCount(rng, ESSENCE_DROP.treasure) : kind === 'mimic' ? (rng.chance(ESSENCE_DROP.mimic) ? 1 : 0) : kind === 'small' ? (rng.chance(ESSENCE_DROP.smallChest) ? 1 : 0) : 0;
@@ -179,7 +179,7 @@ export function reliquaryDrops(c: DropContext, roomId: string, x: number, y: num
     const pl = p.pl!;
     const rng = stream(c.seed, `loot:${pl.playerId}:reliquary:${roomId}:${c.cycle}`);
     const unknown = Object.keys(SPELLS).filter((id) => !pl.char.knownSpells.includes(id));
-    if (unknown.length === 0) spawnPickup(w, x, y + 30, { kind: 'glowen', forPlayer: pl.playerId, amount: 300 * Math.max(1, c.zone), rarity: 'uncommon' });
+    if (unknown.length === 0) spawnPickup(w, x, y + 30, { kind: 'glowen', forPlayer: pl.playerId, amount: Math.round(300 * Math.max(1, c.zone) * glowenCycleMult(c.zone, lootCycle(c, pl.char))), rarity: 'uncommon' });
     else {
       // D317: a class whose primary (or secondary) stat is Brain or Prayer finds that school's spells more often
       const f = favorOf(pl.char);
@@ -236,7 +236,7 @@ export function bossDrops(c: DropContext, bossId: string, x: number, y: number):
       spawnPickup(w, gx, gy, { kind: 'gem', forPlayer: pid, gem: randomGem(rng, cy, undefined, gemDropLevel(rng, c.zone, cy), 1), amount: 1, rarity: 'rare' });
     }
     const [sx, sy] = scatter(rng, x, y, 60);
-    spawnPickup(w, sx, sy, { kind: 'glowen', forPlayer: pid, amount: Math.round(150 * c.zone * (1 + pl.derived.glowenFind)), rarity: 'uncommon' });
+    spawnPickup(w, sx, sy, { kind: 'glowen', forPlayer: pid, amount: Math.round(150 * c.zone * glowenCycleMult(c.zone, cy) * (1 + pl.derived.glowenFind)), rarity: 'uncommon' });
     const [ex, ey] = scatter(rng, x, y, 60);
     dropEssence(w, pid, essenceTierFor(c.zone, cy), essenceCount(rng, ESSENCE_DROP.boss), ex, ey);
   }
