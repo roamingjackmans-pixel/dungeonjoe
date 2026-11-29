@@ -3,6 +3,7 @@ import { ACTION_BIT, GAME_ACTIONS, type Action, type GameAction, type InputFrame
 import { HOLD, PAD_BUTTON_COUNT, defaultGamepad, defaultKeyboard, type GamepadBindings, type KeyboardBindings } from './bindings';
 import { mergePads, noteRealPad, virtualGamepad } from './virtualPad';
 import { steamGamepad } from './steamController';
+import { PAD_AXIS_COUNT, PadAxes, padAxisCode, padAxisOf } from './padAxes';
 
 export type Device = 'kbm' | 'pad';
 /** Which button pictures a connected pad wants (Sony pads get PlayStation symbols, everything else Xbox). */
@@ -16,6 +17,19 @@ export const HOLD_S = 0.5;
 export function padKindFromId(id: string): PadKind {
   if (/xbox|xinput|045e/i.test(id)) return 'xbox'; // "Xbox Wireless Controller" must not read as Sony's "Wireless Controller"
   return /054c|playstation|dualsense|dualshock|wireless controller|\bps[345]\b/i.test(id) ? 'playstation' : 'xbox';
+}
+
+/** The real controller as the browser reports it (the settings screen's controller test, D468). */
+export interface PadTest {
+  id: string;
+  /** 'standard', or '' for the browser's own layout */
+  mapping: string;
+  buttons: number;
+  axes: number[];
+  /** inputs down: button indices and axis binding values */
+  down: number[];
+  /** LT / RT are being read from axes */
+  triggersFromAxes: boolean;
 }
 
 function radialDeadzone(x: number, y: number, dz: number): [number, number] {
@@ -72,6 +86,10 @@ export class InputManager {
   /** buttons eaten by a capture: invisible to the game and menus until released */
   private padSwallow = new Set<number>();
   private lastPoll = 0;
+  /** where the real pad's axes rest, for triggers that arrive as axes (D468) */
+  private axes = new PadAxes();
+  /** the real pad as read last, for the settings screen's controller test (D468) */
+  private padSeen: PadTest | null = null;
   /** after a key / mouse capture, its keyup / click is swallowed so it cannot press the focused button */
   private swallowKeyUp: string | null = null;
   private swallowButton = -1;
@@ -244,8 +262,10 @@ export class InputManager {
       const std = (g: Gamepad): number => (g.mapping === 'standard' ? 1 : 0);
       if (!real || std(p) > std(real) || (std(p) === std(real) && p.timestamp > real.timestamp)) real = p;
     }
+    // triggers that arrive as axes (D468): pushed axes become inputs of their own, LT / RT are found among them
+    const ax = real ? this.axisInputs(real, now) : null;
     // a Steam Controller read over WebHID (D206) and the on-screen touch controller (D143) count as pads too
-    const hw = mergePads(real, steamGamepad());
+    const hw = mergePads(ax?.pad ?? real, steamGamepad());
     // a real controller in use hides the touch overlay (D441)
     noteRealPad(hw);
     const gp = mergePads(hw, virtualGamepad());
@@ -261,6 +281,10 @@ export class InputManager {
         if (b.pressed || (isTrigger && b.value > TRIGGER_THRESHOLD)) raw.add(i);
       });
     }
+    if (ax) for (const i of ax.extra) raw.add(i);
+    this.padSeen = real
+      ? { id: real.id, mapping: real.mapping, buttons: real.buttons.length, axes: [...real.axes], down: [...raw], triggersFromAxes: ax?.triggersFromAxes ?? false }
+      : null;
     for (const i of this.padSwallow) if (!raw.has(i)) this.padSwallow.delete(i);
     if (this.capturePad) this.runPadCapture(raw, now);
     else this.padCapture = null;
@@ -302,6 +326,54 @@ export class InputManager {
   }
 
   /**
+   * D468: the real pad's axes as inputs. Every axis pushed away from where it rests is an input of its own (binding
+   * value padAxisCode), except the sticks 0..3, unless one of them rests at −1 and so is a trigger. A pad in the
+   * browser's own layout (not "standard") gets LT / RT from such a trigger axis on 2 / 3, and on Android from axes
+   * 4 / 5, where Chrome puts an unknown controller's triggers; a trigger on 2 / 3 is taken out of the right stick.
+   */
+  private axisInputs(p: Gamepad, now: number): { pad: Gamepad; extra: number[]; triggersFromAxes: boolean } {
+    const axes = p.axes;
+    const A = this.axes;
+    A.update(`${p.index}|${p.id}`, axes, now);
+    const extra: number[] = [];
+    const codes: number[] = [];
+    const std = p.mapping === 'standard';
+    // a stick axis is a trigger only on a pad in the browser's own layout, and only when it clearly rests at −1
+    const low2 = !std && A.restsLow(2, true);
+    const low3 = !std && A.restsLow(3, true);
+    const n = Math.min(axes.length, PAD_AXIS_COUNT);
+    for (let k = 0; k < n; k++) {
+      if (k < 2 || (k === 2 && !low2) || (k === 3 && !low3)) continue;
+      if (A.pressed(axes, k, false)) codes.push(padAxisCode(k, false));
+      if (A.pressed(axes, k, true)) codes.push(padAxisCode(k, true));
+    }
+    let pad = p;
+    let triggersFromAxes = false;
+    if (!std) {
+      const android = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent ?? '');
+      const lt = (low2 && A.pressed(axes, 2, false)) || (android && A.pressed(axes, 4, false));
+      const rt = (low3 && A.pressed(axes, 3, false)) || (android && A.pressed(axes, 5, false));
+      triggersFromAxes = low2 || low3 || (android && axes.length > 4);
+      if (lt) extra.push(6);
+      if (rt) extra.push(7);
+      if (low2 || low3) {
+        // a trigger sitting at −1 on the right stick's axis would hold the aim up or left
+        const fixed = [...axes];
+        if (low2) fixed[2] = 0;
+        if (low3) fixed[3] = 0;
+        pad = { id: p.id, index: p.index, connected: p.connected, mapping: p.mapping, timestamp: p.timestamp, buttons: p.buttons, axes: fixed } as unknown as Gamepad;
+      }
+    }
+    // LT / RT first: the rebinding capture takes the first new input, and "LT" reads better than "Axis 4+"
+    return { pad, extra: [...extra, ...codes], triggersFromAxes };
+  }
+
+  /** D468: the controller as the browser reports it, for the settings screen's live test; null without one */
+  padTest(): PadTest | null {
+    return this.padSeen;
+  }
+
+  /**
    * Capture for the rebinding UI. Only a press that starts after the capture began counts (the button that
    * opened the capture is still held), and only standard buttons 0..15. Tap = fires on release; held for
    * HOLD_S = fires as a Hold. The button stays swallowed until it is released.
@@ -310,7 +382,8 @@ export class InputManager {
     const c = this.padCapture;
     if (!c) {
       for (const i of raw) {
-        if (this.padRaw.has(i) || i >= PAD_BUTTON_COUNT) continue;
+        // a trigger read as an axis (D468) can be captured too
+        if (this.padRaw.has(i) || (i >= PAD_BUTTON_COUNT && !padAxisOf(i))) continue;
         this.padCapture = { button: i, start: now };
         this.padSwallow.add(i);
         this.padHoldStart.delete(i);

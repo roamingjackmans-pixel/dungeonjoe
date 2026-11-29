@@ -1,11 +1,13 @@
 // Key bindings table (GAME_DESIGN §4 defaults, D34 rebinding) with serialisation and conflict detection.
 import { ALL_ACTIONS, type Action } from './actions';
+import { padAxisName } from './padAxes';
 
 /** Keyboard codes are KeyboardEvent.code values plus 'Mouse0'..'Mouse4' / 'WheelUp' / 'WheelDown'. */
 export type KeyboardBindings = Record<Action, string[]>;
 /**
  * Gamepad values are standard-mapping button indices (0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 6 LT, 7 RT, 8 View,
- * 9 Menu, 10 LS, 11 RS, 12 Up, 13 Down, 14 Left, 15 Right). 100 + n means "hold button n for 0.5 s".
+ * 9 Menu, 10 LS, 11 RS, 12 Up, 13 Down, 14 Left, 15 Right). 32 + 2k / 33 + 2k mean axis k pushed toward + / −
+ * (a trigger the browser reports as an axis, D468, see padAxes.ts). 100 + n means "hold input n for 0.5 s".
  */
 export type GamepadBindings = Record<Action, number[]>;
 
@@ -118,7 +120,7 @@ export const PAD_NAMES: Record<number, string> = {
 
 export function padName(v: number): string {
   if (v >= HOLD) return `Hold ${PAD_NAMES[v - HOLD] ?? `#${v - HOLD}`}`;
-  return PAD_NAMES[v] ?? `Button ${v}`;
+  return PAD_NAMES[v] ?? padAxisName(v) ?? `Button ${v}`;
 }
 
 export function keyName(code: string): string {

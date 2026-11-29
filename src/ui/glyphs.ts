@@ -10,6 +10,7 @@ import { app } from '../app';
 import { ACTION_LABEL, ALL_ACTIONS, type Action } from '../engine/input/actions';
 import { HOLD, defaultGamepad, defaultKeyboard, defaultMenuPad } from '../engine/input/bindings';
 import type { PadKind } from '../engine/input/input';
+import { padAxisName, padAxisOf } from '../engine/input/padAxes';
 import type { PromptSetting, Settings } from '../engine/settings';
 import { FONT } from '../engine/text';
 
@@ -180,7 +181,7 @@ function padText(n: number, kind: PadKind): string {
   if (n === PAD_LSTICK) return 'Left stick';
   if (n === PAD_RSTICK) return 'Right stick';
   if (n >= HOLD) return `Hold ${padText(n - HOLD, kind)}`;
-  return PAD_TEXT[kind][n] ?? `Button ${n}`;
+  return PAD_TEXT[kind][n] ?? padAxisName(n) ?? `Button ${n}`;
 }
 
 /** Plain text for one input in a style ('RB', 'R1', 'Hold View', 'E', 'LMB'). */
@@ -521,8 +522,10 @@ function padGlyph(n: number, kind: PadKind, S: number): GlyphShape {
     prims.push({ t: 'text', x: c, y: c + S * 0.02, s, size: S * (s.length > 1 ? 0.34 : 0.42), fill: C.light, weight: 700 });
     return { w: S, h: S, label, prims };
   }
-  const s = n === 16 ? (kind === 'xbox' ? 'G' : 'PS') : String(n);
-  return { w: S, h: S, label, prims: [circleButton(S, C.bodyDark), { t: 'text', x: c, y: c + S * 0.02, s, size: S * 0.42, fill: C.light, weight: 700 }] };
+  // a trigger read as an axis (D468) shows its axis and direction: '4+'
+  const ax = padAxisOf(n);
+  const s = ax ? `${ax.axis}${ax.neg ? '−' : '+'}` : n === 16 ? (kind === 'xbox' ? 'G' : 'PS') : String(n);
+  return { w: S, h: S, label, prims: [circleButton(S, C.bodyDark), { t: 'text', x: c, y: c + S * 0.02, s, size: S * (s.length > 2 ? 0.32 : 0.42), fill: C.light, weight: 700 }] };
 }
 
 function holdWrap(base: GlyphShape, S: number): GlyphShape {

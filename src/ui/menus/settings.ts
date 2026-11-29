@@ -404,7 +404,33 @@ export function openSettings(onClose: () => void, opts: SettingsOpts = {}): HTML
     } catch {
       // getGamepads can throw where the Gamepad API is blocked
     }
-    return h('div', { class: 'small dim-text' }, id ? `Gamepad: ${id.replace(/\s*\(.*\)\s*$/, '') || id}` : 'No gamepad found yet. Press a button on it to wake it up.');
+    const box = h('div', { class: 'col', style: 'gap:4px' }, h('div', { class: 'small dim-text' }, id ? `Gamepad: ${id.replace(/\s*\(.*\)\s*$/, '') || id}` : 'No gamepad found yet. Press a button on it to wake it up.'));
+    // D468: what the browser reports, live. Pressing a button or trigger here shows whether it arrives at all, and as
+    // what (a trigger some phones send as an axis shows as LT / RT, or as "Axis 4+" when only rebinding can use it).
+    const live = h('div', { class: 'mono small', 'data-testid': 'pad-test', style: 'white-space:pre-wrap;font-size:11px;line-height:1.35;background:#0d0b12;border:1px solid var(--line);border-radius:6px;padding:6px 8px;max-width:760px;color:#cfc6b4' });
+    const draw = (): void => {
+      const t = a.input.padTest();
+      if (!t) {
+        live.textContent = 'Controller test: press a button on the controller.';
+        return;
+      }
+      const style = padStyle();
+      const down = t.down.map((i) => inputText(i, style)).join('  ');
+      const lines = [
+        `Controller test, pressed now: ${down || '—'}`,
+        `axes: ${t.axes.map((v) => (v < 0 ? '' : ' ') + v.toFixed(2)).join(' ')}`,
+        `${t.buttons} buttons, ${t.axes.length} axes, ${t.mapping === 'standard' ? 'standard layout' : 'the browser’s own layout (not standard)'}`,
+      ];
+      if (t.triggersFromAxes) lines.push('LT / RT are read from the axes: this browser sends the triggers as axes, not buttons.');
+      live.textContent = lines.join('\n');
+    };
+    draw();
+    const timer = setInterval(() => {
+      if (!live.isConnected) clearInterval(timer);
+      else draw();
+    }, 150);
+    box.appendChild(live);
+    return box;
   }
 
   /** A Steam Controller without Steam (D206): open it over WebHID, or how to get it working elsewhere. */

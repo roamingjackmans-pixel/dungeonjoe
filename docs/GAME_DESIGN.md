@@ -1159,6 +1159,10 @@ place to find **neon legendary armor** (D442, CONTENT_ITEMS §5).
   sticks and a full pad; Auto / Always / Off, size and opacity; D143). The overlay hides itself fully (D441) when a
   real controller is used in Auto (a pad plugged into the phone), or with its **✕ Hide** button beside Full screen;
   the next touch on the screen brings it back. Off hides it for good.
+- **Triggers sent as axes** (D468): Chrome on Android gives a controller it does not know its own layout, with LT / RT
+  as axes 4 / 5 (resting at −1) instead of buttons; on Android such a pad's LT / RT are read from there (older Chrome:
+  RT on the right stick's Y, which then stops counting as aim). Anywhere, the rebinding capture also takes a pushed
+  axis ("Axis 4+"), and Settings → Gamepad shows a live controller test: what is pressed, every axis, the layout.
 - **Steam Controller** (D206, D208, D214): connected once through WebHID in Chrome / Edge; in Firefox, start the
   browser from Steam with the Gamepad layout.
 - **Installing** (D135–D139): install Dungeon Joe as an app from Edge or Chrome (Settings → Game → Install), then
