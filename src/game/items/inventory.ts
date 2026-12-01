@@ -232,7 +232,7 @@ export function socketGem(c: Character, itemId: string, socketIdx: number, gemId
   const gem = c.gems[gemIdx];
   if (!item || !gem) return no('Nothing to socket.');
   if (socketIdx < 0 || socketIdx >= item.sockets.length) return no('No such socket.');
-  if (!canSocket(item, gem)) return no(item.kind === 'armor' ? 'Armor sockets take armor gems only.' : 'Weapon sockets take weapon gems only.');
+  if (!canSocket(item, gem)) return no(socketKind(item) === 'armor' ? 'Armor sockets take armor gems only.' : 'Weapon sockets take weapon gems only.');
   const prev = item.sockets[socketIdx];
   item.sockets[socketIdx] = gem;
   c.gems.splice(gemIdx, 1);

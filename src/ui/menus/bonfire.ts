@@ -661,7 +661,7 @@ export function openBonfire(v: BonfireView): HTMLElement {
     // D227: the off hand too (a shield takes armour gems, a staff or talisman weapon gems)
     const items = [c.equipment.main, c.equipment.off, c.altMain, c.altOff, c.equipment.head, c.equipment.body, c.equipment.legs, ...c.bag].filter((i): i is Item => !!i && i.sockets.length > 0 && !!socketKind(i));
     const list = h('div', { class: 'col', style: 'gap:6px;width:500px;max-height:540px;overflow:auto' }, h('h3', null, 'Socketed gear'));
-    if (items.length === 0) list.appendChild(h('div', { class: 'dim-text' }, 'Nothing you carry has sockets. Rare and better gear does.'));
+    if (items.length === 0) list.appendChild(h('div', { class: 'dim-text' }, 'Nothing you carry has sockets. Weapons, staffs and talismans that drop Rare or better have them, and some Uncommon ones; so do Epic and Legendary armor and shields, and some Rare ones. Raising an item’s rarity adds none.'));
     // worn gear first, under its own heading and tagged with its slot, then the bag (D168)
     let heading = '';
     for (const it of items) {
@@ -751,7 +751,7 @@ export function openBonfire(v: BonfireView): HTMLElement {
     }
     if (c.gems.length === 0) gems.appendChild(h('div', { class: 'dim-text' }, 'No loose gems.'));
     else if (filterKind && hidden === c.gems.length) gems.appendChild(h('div', { class: 'dim-text' }, `No loose ${filterKind} gems.`));
-    gems.appendChild(h('div', { class: 'small dim-text', style: 'margin-top:6px' }, 'Weapon gems fit weapon sockets, armor gems armor sockets; picking an empty socket lists only the gems that fit it. A gem is as strong as its level and its roll (−50% … +50%). The padlock keeps a gem from Sell all gems. Gems can also be removed from the inventory, anywhere. NG+ gems carry two or three perks; Fuse swaps perks between two gems of the same kind.'));
+    gems.appendChild(h('div', { class: 'small dim-text', style: 'margin-top:6px' }, 'Weapon gems fit weapon sockets, armor gems armor sockets; picking an empty socket lists only the gems that fit it. A gem is as strong as its level and its roll (−50% … +50%). The padlock keeps a gem from Sell all gems. Gems can also be removed from the inventory, anywhere. Gems found in NG+ can carry two perks, and from NG+2 three; Fuse swaps perks between two gems of the same kind.'));
     el.appendChild(h('div', { class: 'row', style: 'align-items:flex-start;gap:20px' }, list, gems));
   }
 

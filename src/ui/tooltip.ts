@@ -14,7 +14,7 @@ import { affixText } from '../data/affixes';
 import { armorPieceDefense, armorPiecePoise, parseArmorBase } from '../data/armor';
 import { ELEMENTS } from '../game/elements';
 import { baseInfo, itemRequirements, meetsRequirements, type Requirements } from '../game/items/bases';
-import { defaultSlotFor, itemSellValue, WORN_SLOTS, type EquipSlot } from '../game/items/inventory';
+import { defaultSlotFor, itemSellValue, socketKind, WORN_SLOTS, type EquipSlot } from '../game/items/inventory';
 import { STAT_CAP, reqAtIlvl, toolMult, weaponBase, weaponScaling, gradeDamageMult } from '../game/combat/formulas';
 import { computeDerived } from '../game/player/derived';
 import { toolSpellSkill } from '../game/skills/use';
@@ -458,7 +458,7 @@ export function itemTooltip(item: Item, c: Character, compare: Item | null | 'au
         ...item.sockets.map((g, i) =>
           g
             ? h('div', { class: 'tt-text' }, ...g.perks.map((p, j) => h('div', null, h('span', { style: `color:${GEMS[p.family].color}` }, `${j === 0 ? '◆' : '+'} ${perkName(p)}`), ': ', perkEffectEl(p, speedMultIn(item)))))
-            : h('div', { class: 'tt-text dim-text' }, `◇ Empty socket ${i + 1} (${item.kind === 'armor' ? 'armor' : 'weapon'} gems)`),
+            : h('div', { class: 'tt-text dim-text' }, emptySocketText(item, i)),
         ),
       ),
     );
@@ -536,6 +536,11 @@ export function perkEffectsEl(g: Gem, speedMult = 1): HTMLElement {
 /** One line per perk: name (level, family colour) and what it does (quality colour). */
 export function gemPerkLines(g: Gem, speedMult = 1): HTMLElement[] {
   return g.perks.map((p) => h('div', { class: 'small' }, h('span', { style: `color:${GEMS[p.family].color}` }, perkName(p)), ' ', perkEffectEl(p, speedMult)));
+}
+
+/** An empty socket's line on an item card: a shield's sockets take armor gems, as armor's do (D227, D474). */
+export function emptySocketText(item: Item, i: number): string {
+  return `◇ Empty socket ${i + 1} (${socketKind(item) ?? 'weapon'} gems)`;
 }
 
 /** `inItem`: the weapon it sits in, so Leech shows what it heals there (D386) and a status gem its buildup there (D414). */

@@ -884,8 +884,9 @@ roll bands    = Green −50…−15% (55%) · Blue −15…+10% (30%) · Purple 
 
 Caps still hold (attack speed ×1.6, cooldowns −50%, dodge 3 s, stamina cost ×0.3; a hand's Vigor −50%, D470).
 
-- **Drops**: enemies **1.69%**, chests **10.14%**, bosses **84.5%** (D281, D371: 30% more), the bonfire shop (one one-perk gem per zone)
-  and Gary. Drop level rises from about 1 in zone 1 to 50 by NG+3. **Perks by cycle**: one in the first playthrough;
+- **Drops**: enemies **1.69%**, chests **10.14%**, bosses **84.5%** (D281, D371: 30% more; each +25% a Glowcatcher
+  worn, so a boss then always drops one, D474), the bonfire shop (one one-perk gem per zone) and Gary. Drop level rises
+  from about 1 in zone 1 to 50 by NG+3. **Perks by cycle**: one in the first playthrough;
   NG+1 35% two; NG+2 and later 40% two and 25% three. **Better rolls**: level 25+ gems roll quality twice and keep the
   best; treasure chests and bosses add a roll, Gary one or two.
 - **Socketing** happens at the bonfire's Gem bench; loose gems are listed highest level first, and picking an empty socket lists only the gems that fit it, with no Sell button so none is sold by mistake (D280, D372).
@@ -1002,14 +1003,15 @@ respawn (bosses, opened chests and killed mimics stay done). The map does not ch
 
 - **Chests**: treasure rooms hold a chest of two items from the boss row; a quarter of combat rooms have a small chest
   standing in them from the start (D93). Opening takes a 0.6 s hold, possible mid-fight. Chests also give a little
-  Glowen, a gem 7.8%, a consumable bundle 8%, and Essence (§8.8). 8% are mimics.
+  Glowen, a gem 10.14%, a consumable bundle 8%, and Essence (§8.8). 8% are mimics.
 - **Spell reliquary**: holds one spell the character does not know (either school); 300 × zone Glowen when it knows
   them all (D341).
   Never a mimic.
 - **Gary**, the wandering merchant (20% a zone from zone 2, D70): 3–5 entries rolled once per zone and cycle — gear at
-  item level + 1 from Epic/Legendary weights (half of NG+ gear is Legendary), gems at 6× their sale price with
-  better rolls, consumable bundles and a Lucky Charm ring. A detail pane shows
-  full stats against your gear. Hit him three times and he leaves for the playthrough. Only the host trades in co-op.
+  item level + 1 from Epic/Legendary weights (in NG+ half of it is always Legendary and the rest rolls those weights, so
+  68% is Legendary in NG+1, 72% in NG+2), gems at 6× their sale price with better rolls, consumable bundles and a Lucky
+  Charm ring. A detail pane shows full stats against your gear. Hit him three times and he leaves for the playthrough.
+  In co-op every player has their own cart: stock rolled from their own world, bought with their own Glowen (D396).
 - **Bestiary** (D229, D236): a bonfire tab with one collapsible chapter per zone (88 entries). Kills credit every
   standing player. A regular enemy unlocks its picture and name at 1 kill, its lore at 15, its resistances at 40,
   **+25% damage to it at 200** and **25% less damage from it at 500**; a boss its picture on first sight, lore at 1,

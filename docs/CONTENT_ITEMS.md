@@ -8,8 +8,8 @@ truth; if this page and the data disagree, the data wins. Mechanics are in [GAME
 ## 1. Item levels, scaling and rarity
 
 - **Item level** = zone + 8 × New Game+ cycle (D299: the first playthrough is ilvl 1–8, NG+1 9–16, NG+2 17–24).
-  The bonfire shop sells at the zone's ilvl (Rare or better in NG+); Gary sells at +1 (half his stock Legendary in
-  NG+).
+  The bonfire shop sells at the zone's ilvl (Rare or better in NG+); Gary sells at +1 (in NG+ half his gear is
+  always Legendary and the rest rolls his row of §12: 68% Legendary in NG+1, 72% in NG+2).
 - **Weapon base damage** = `base1 × (1 + 0.45 × (ilvl − 1))`. **Armour defense** = `def1 × slot × (1 + 0.6 × (ilvl −
   1))`. **Requirements** grow `+2 per ilvl` to ilvl 8, then +0.5 per ilvl, on the primary stat only, never past 90 (D299).
 - **Damage per hit** = base × (1 + Σ grade × f(stat)) × the swing's multiplier × rarity × reinforcement × your bonuses,
@@ -247,7 +247,7 @@ Rings have no ilvl scaling except the bands' stat amount. A ring's floor is the 
 | **Fleet Ring** | rare | −0.5 s dodge recharge. | 0.7 |
 | **Ring of Stillness** | epic | Standing still 1 s grants +15% damage. | 1 |
 | **Chloranthy Knot** | epic | +20% stamina regen. | 0.8 |
-| **Glowcatcher** | epic | +25% gem drop chance, +20% Glowen. | 1 |
+| **Glowcatcher** | epic | +25% gem drop chance (enemies, chests and bosses, D474), +20% Glowen. | 1 |
 | **Red Thread** | legendary | Blocking is impossible; Red attacks deal −25% to you. | 0.7 |
 | **Ghost Lantern** | legendary | Your hits on ghosts count double for reviving. | 1.1 |
 | **Ballast Ring** | rare | +5 poise (+7 Epic, +10 Legendary) (D313). | 1 |
@@ -382,7 +382,8 @@ weapon; off-hand Leech heals on those hits only. Fleetfoot (dodge) counts only f
   (D414: 22 × 0.6, 40% slower than before) **× the weapon's speed tag**: ×1 Fast, ×1.5 Medium, ×2 Slow (so 13 / 20 / 26 at
   an even roll). A gem's info shows the number: loose, the Fast amount (with a note on the others); socketed, the amount in
   that weapon. A status affix on a weapon (Burning, Freezing, Shocking) shows its buildup number in the weapon's info too.
-- **Drops** (D281, D371: 30% more): 1.69% per enemy, 10.14% per chest, 84.5% per boss. The bonfire shop and Gary also sell gems (6× their
+- **Drops** (D281, D371: 30% more): 1.69% per enemy, 10.14% per chest, 84.5% per boss, each +25% a Glowcatcher worn (so a
+  boss then always drops one, D474). The bonfire shop and Gary also sell gems (6× their
   sale price, D309).
 - **Fusing**: the original gem (2+ perks) keeps the chosen perks and takes the rest from a loose donor gem of the same
   kind, which is used up. It must keep at least one of its **original** perks, and after the fuse only the original
