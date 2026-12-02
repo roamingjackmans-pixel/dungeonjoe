@@ -78,9 +78,13 @@
     animation: rise .5s cubic-bezier(.2, .8, .2, 1) both;
     animation-delay: calc(var(--i, 0) * 35ms);
   }
-  .card[hidden] { display: none; }
-  .card:hover, .card:focus-visible {
-    transform: translateY(-4px);
+  /* each card sits in a slot with its favorite star, so the star is a button next to the link, not inside it */
+  .slot { position: relative; display: flex; transition: transform .25s cubic-bezier(.2, .8, .2, 1); }
+  .slot > .card { flex: 1; min-width: 0; }
+  .slot[hidden] { display: none; }
+  .slot:hover, .slot:has(:focus-visible) { transform: translateY(-4px); }
+  .games.settled .card { animation: none; }
+  .slot:hover .card, .card:hover, .card:focus-visible {
     background: var(--surface-hover);
     border-color: color-mix(in srgb, var(--accent) 55%, transparent);
     box-shadow: 0 14px 34px -12px color-mix(in srgb, var(--accent) 45%, transparent), 0 6px 18px rgba(0, 0, 0, .35);
@@ -93,7 +97,7 @@
   .media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .6s cubic-bezier(.2, .8, .2, 1), opacity .3s; }
   .media .clip { opacity: 0; }
   .card.playing .clip { opacity: 1; }
-  .card:hover .media img, .card.playing .media img { transform: scale(1.03); }
+  .slot:hover .media img, .card.playing .media img { transform: scale(1.03); }
   .media::after { content: ''; position: absolute; inset: auto 0 0; height: 40%; background: linear-gradient(transparent, rgba(13, 8, 20, .55)); pointer-events: none; }
   .play {
     position: absolute;
@@ -113,7 +117,42 @@
     transition: opacity .25s, transform .25s cubic-bezier(.2, .8, .2, 1);
   }
   .play svg { width: 15px; height: 15px; margin-left: 2px; }
-  .card:hover .play, .card:focus-visible .play, .card.playing .play { opacity: 1; transform: none; }
+  .slot:hover .play, .card:focus-visible .play, .card.playing .play { opacity: 1; transform: none; }
+
+  /* favorite star: top right of the picture. Shown on hover (always on touch screens); gold and always shown once set */
+  .fav {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+    color: #fff;
+    background: rgba(13, 8, 20, .55);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    opacity: 0;
+    transform: scale(.85);
+    transition: opacity .2s, transform .2s cubic-bezier(.2, .8, .2, 1), background .2s, color .2s;
+  }
+  .fav svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+  .fav:hover { background: rgba(13, 8, 20, .8); }
+  .fav:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .slot:hover .fav, .fav:focus-visible, .fav[aria-pressed="true"] { opacity: 1; transform: none; }
+  .fav[aria-pressed="true"] { color: #ffd23f; }
+  .fav[aria-pressed="true"] svg { fill: currentColor; }
+  @media (hover: none) { .fav { opacity: .9; transform: none; } }
+
+  /* "Favorites" and "More games" labels, shown only once something is starred */
+  .group { grid-column: 1 / -1; margin: 0 0 -8px; font-size: 13px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .group.more { margin-top: 14px; }
+  .group[hidden] { display: none; }
 
   .body { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 16px; flex: 1; }
   h2 { font-size: 19px; font-weight: 600; margin: 0; line-height: 1.2; }
@@ -149,11 +188,14 @@
     .tags li + li { display: none; }
     .play { width: 30px; height: 30px; right: 8px; bottom: 8px; }
     .play svg { width: 12px; height: 12px; }
+    .fav { top: 6px; right: 6px; width: 30px; height: 30px; }
+    .fav svg { width: 15px; height: 15px; }
+    .group { font-size: 12px; margin-bottom: -4px; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .card, .media img, .play { animation: none; transition: none; }
-    .card:hover, .card:focus-visible { transform: none; }
-    .card:hover .media img { transform: none; }
+    .card, .media img, .play, .slot, .fav { animation: none; transition: none; }
+    .slot:hover, .slot:has(:focus-visible) { transform: none; }
+    .slot:hover .media img { transform: none; }
   }
 </style>
 </head>
@@ -163,7 +205,7 @@
     <div>
       <a class="site" href="/">josephjackman.com</a>
       <h1>Games</h1>
-      <p class="lede">14 browser games, A to Z. Nothing to install.</p>
+      <p class="lede"><span id="count">17</span> browser games, A to Z. Star your favorites to keep them on top.</p>
     </div>
     <label class="search">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -386,10 +428,93 @@
   // Calm by default: every card shows a still. Its clip plays only while you hover or focus it, or, on a
   // touch screen, while it's the card nearest the middle of the screen. One clip at a time, none with
   // reduced motion.
+  const grid = document.getElementById('games');
   const cards = [...document.querySelectorAll('.card')];
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const hover = matchMedia('(hover: hover) and (pointer: fine)');
-  cards.forEach((card, i) => card.style.setProperty('--i', i));
+  document.getElementById('count').textContent = cards.length;
+
+  // ---- favorites: a star on each card; starred games sit at the top. Saved in this browser only (no account).
+  const KEY = 'games.favorites';
+  const load = () => {
+    try {
+      return new Set(JSON.parse(localStorage.getItem(KEY) || '[]'));
+    } catch {
+      return new Set();
+    }
+  };
+  let favorites = load();
+  const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.5l6-.8z"/></svg>';
+  const labelFavs = Object.assign(document.createElement('p'), { className: 'group', textContent: 'Favorites' });
+  const labelMore = Object.assign(document.createElement('p'), { className: 'group more', textContent: 'More games' });
+  const slots = cards.map((card) => {
+    const slot = document.createElement('div');
+    slot.className = 'slot';
+    slot.dataset.id = new URL(card.href).pathname.toLowerCase();
+    const name = card.querySelector('h2').textContent;
+    const star = document.createElement('button');
+    star.type = 'button';
+    star.className = 'fav';
+    star.innerHTML = STAR;
+    star.setAttribute('aria-label', `Favorite ${name}`);
+    card.replaceWith(slot);
+    slot.append(card, star);
+    star.addEventListener('click', () => {
+      if (favorites.has(slot.dataset.id)) favorites.delete(slot.dataset.id);
+      else favorites.add(slot.dataset.id);
+      try {
+        localStorage.setItem(KEY, JSON.stringify([...favorites]));
+      } catch {
+        /* storage blocked: the star still works until the page is closed */
+      }
+      if (favorites.has(slot.dataset.id) && !reduce.matches)
+        star.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35)' }, { transform: 'scale(1)' }], { duration: 300, easing: 'ease-out' });
+      arrange(true);
+      star.focus({ preventScroll: true });
+    });
+    return slot;
+  });
+
+  // favorites first, then everything else, each in A–Z order; `animate` slides the cards to their new places
+  function arrange(animate) {
+    const before = animate && !reduce.matches ? new Map(slots.map((s) => [s, s.getBoundingClientRect()])) : null;
+    const isFav = (s) => favorites.has(s.dataset.id);
+    const favs = slots.filter(isFav);
+    const rest = slots.filter((s) => !isFav(s));
+    for (const s of slots) {
+      const on = isFav(s);
+      const star = s.querySelector('.fav');
+      star.setAttribute('aria-pressed', String(on));
+      star.title = on ? 'Remove from favorites' : 'Add to favorites';
+    }
+    if (animate) grid.classList.add('settled'); // moving a card would otherwise replay its fade-in
+    grid.append(labelFavs, ...favs, labelMore, ...rest);
+    if (!animate) [...favs, ...rest].forEach((s, i) => s.firstElementChild.style.setProperty('--i', i));
+    labels();
+    if (!before) return;
+    for (const s of slots) {
+      const a = before.get(s);
+      const b = s.getBoundingClientRect();
+      if (!a.width || !b.width || (a.left === b.left && a.top === b.top)) continue;
+      s.animate([{ transform: `translate(${a.left - b.left}px, ${a.top - b.top}px)` }, { transform: 'none' }], {
+        duration: 420,
+        easing: 'cubic-bezier(.2, .8, .2, 1)',
+      });
+    }
+  }
+  // the labels show only when there are favorites, and only over a group with a game showing
+  function labels() {
+    const shown = (fav) => slots.some((s) => !s.hidden && favorites.has(s.dataset.id) === fav);
+    labelFavs.hidden = !shown(true);
+    labelMore.hidden = labelFavs.hidden || !shown(false);
+  }
+  arrange(false);
+  // starred in another tab: follow it here
+  addEventListener('storage', (e) => {
+    if (e.key !== KEY) return;
+    favorites = load();
+    arrange(true);
+  });
 
   function play(card) {
     if (reduce.matches) return;
@@ -410,8 +535,9 @@
 
   if (hover.matches) {
     for (const card of cards) {
-      card.addEventListener('mouseenter', () => play(card));
-      card.addEventListener('mouseleave', () => stop(card));
+      // the slot, so moving onto the star keeps the clip playing
+      card.parentElement.addEventListener('mouseenter', () => play(card));
+      card.parentElement.addEventListener('mouseleave', () => stop(card));
       card.addEventListener('focus', () => play(card));
       card.addEventListener('blur', () => stop(card));
     }
@@ -423,7 +549,7 @@
       let best = null;
       let bestGap = Infinity;
       for (const card of cards) {
-        if (card.hidden) continue;
+        if (card.parentElement.hidden) continue;
         const r = card.querySelector('.media').getBoundingClientRect();
         if (r.top < 0 || r.bottom > innerHeight) continue;
         const gap = Math.abs((r.top + r.bottom) / 2 - middle);
@@ -446,11 +572,12 @@
   find.addEventListener('input', () => {
     const q = find.value.trim().toLowerCase();
     let shown = 0;
-    for (const card of cards) {
-      card.hidden = q !== '' && !card.textContent.toLowerCase().includes(q);
-      if (!card.hidden) shown++;
+    for (const slot of slots) {
+      slot.hidden = q !== '' && !slot.firstElementChild.textContent.toLowerCase().includes(q);
+      if (!slot.hidden) shown++;
     }
     empty.hidden = shown > 0;
+    labels();
     if (!hover.matches) dispatchEvent(new Event('scroll'));
   });
 </script>
