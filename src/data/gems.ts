@@ -86,6 +86,19 @@ export const WEAPON_GEM_FAMILIES = GEM_FAMILIES.filter((f) => !GEMS[f].armorOnly
 export const ARMOR_GEM_FAMILIES = GEM_FAMILIES.filter((f) => GEMS[f].armorOnly);
 export const MAX_GEM_PERKS = 3;
 
+/**
+ * D476: what a damage gem (Brutal, or an Ember, Rime, Storm, Dawn or Dusk add) does socketed in a staff or talisman,
+ * besides what it does for the hand that holds it: a staff's raise its **Brain spells'** damage (Brutal +its % to every
+ * Brain spell hit, an add puts its share of that hit on top as its own type, no status buildup); a talisman's raise only
+ * **Bless Weapon**'s Holy (prayers are not damage spells: the owner's call).
+ */
+export const TOOL_GEM_DAMAGE: Record<'brain' | 'prayer', 'spells' | 'weaponBuff'> = { brain: 'spells', prayer: 'weaponBuff' };
+
+/** A damage family (D476): Brutal or one that adds its share of the hit as a type. */
+export function isDamageGem(f: GemFamily): boolean {
+  return f === 'brutal' || !!GEMS[f].adds;
+}
+
 export type GemKind = 'weapon' | 'armor';
 
 /** A family's baseline value (a level-14-ish perk with a +0% roll). */

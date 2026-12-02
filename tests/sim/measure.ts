@@ -49,8 +49,14 @@ export function lightDps(w: World, p: Entity, wpn: WeaponDef = p.pl!.derived.wea
   return { burst, sustained, perSwing, staminaPerHit: cost };
 }
 
-/** Single-target damage of an effect list, in units of `base` (spells) or `mult` (skills). */
-export function effDmg(effs: EffectDef[] | undefined, key: 'base' | 'mult'): number {
+/** A damage effect of an effect list. */
+export type DamageEffect = Extract<EffectDef, { op: 'damage' }>;
+
+/**
+ * Single-target damage of an effect list, each damage effect's hit as `hit` says (`inZone`: a zone's tick, which the game
+ * runs without the spell's school, D374), times its ticks and the share of a scatter that lands on one target.
+ */
+export function effDmgBy(effs: EffectDef[] | undefined, hit: (e: DamageEffect, inZone: boolean) => number, inZone = false): number {
   let t = 0;
   for (const e of effs ?? []) {
     switch (e.op) {
@@ -58,33 +64,38 @@ export function effDmg(effs: EffectDef[] | undefined, key: 'base' | 'mult'): num
         // scattered circles (Comet Barrage): the share that lands on one target of about 40 px radius
         const pat = e.pattern;
         const share = pat.kind === 'randomCircles' ? pat.n * Math.min(1, ((pat.r + 40) / Math.max(1, pat.within ?? pat.r * 4)) ** 2) : 1;
-        t += (e[key] ?? 0) * (e.ticks ?? 1) * share;
+        t += hit(e, inZone) * (e.ticks ?? 1) * share;
         break;
       }
       case 'zone':
-        t += (e.durationS / Math.max(0.05, e.tickS)) * effDmg(e.tick, key) + (e.burst ? effDmg([e.burst], key) : 0);
+        t += (e.durationS / Math.max(0.05, e.tickS)) * effDmgBy(e.tick, hit, true) + (e.burst ? effDmgBy([e.burst], hit, true) : 0);
         break;
       case 'channel':
-        t += (e.durationS / Math.max(0.05, e.tickS)) * effDmg(e.tick, key);
+        t += (e.durationS / Math.max(0.05, e.tickS)) * effDmgBy(e.tick, hit, inZone);
         break;
       case 'chain':
-        t += effDmg([e.hit], key);
+        t += effDmgBy([e.hit], hit, inZone);
         break;
       case 'repeat':
-        t += e.count * effDmg([e.effect], key);
+        t += e.count * effDmgBy([e.effect], hit, inZone);
         break;
       case 'sequence':
-        t += e.steps.reduce((s, x) => s + effDmg([x.effect], key), 0);
+        t += e.steps.reduce((s, x) => s + effDmgBy([x.effect], hit, inZone), 0);
         break;
       case 'charge':
-        t += e.maxMult * effDmg([e.release], key);
+        t += e.maxMult * effDmgBy([e.release], hit, inZone);
         break;
       case 'dash':
-        t += effDmg([e.hitOnEntry, e.hitOnExit, e.hitOnLand].filter((x): x is EffectDef => !!x), key);
+        t += effDmgBy([e.hitOnEntry, e.hitOnExit, e.hitOnLand].filter((x): x is EffectDef => !!x), hit, inZone);
         break;
       default:
         break;
     }
   }
   return t;
+}
+
+/** Single-target damage of an effect list, in units of `base` (spells) or `mult` (skills). */
+export function effDmg(effs: EffectDef[] | undefined, key: 'base' | 'mult'): number {
+  return effDmgBy(effs, (e) => e[key] ?? 0);
 }

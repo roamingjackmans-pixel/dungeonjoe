@@ -3,10 +3,10 @@
 import { SPEED_TAG_LABEL, SPEED_TAG_MULT, WEAPONS, speedTag } from '../data/weapons';
 import { variantOf, weaponOf } from '../game/items/weaponOf';
 import { SHIELDS, SHIELD_POISE, shieldStability, shieldValues } from '../data/shields';
-import { CASTING_TOOLS } from '../data/castingTools';
+import { CASTING_TOOLS, toolNgPower } from '../data/castingTools';
 import { neonOf } from '../data/neon';
 import { RINGS, bandAmount, bandStat } from '../data/rings';
-import { GEMS, GEM_QUALITIES, VIGOR_MAX_CUT, gemColor, gemLevel, gemKind, gemKindLabel, gemTitle, perkName, perkQuality, perkRollText, perkText } from '../data/gems';
+import { GEMS, GEM_QUALITIES, TOOL_GEM_DAMAGE, VIGOR_MAX_CUT, gemColor, gemLevel, gemKind, gemKindLabel, gemTitle, isDamageGem, perkName, perkQuality, perkRollText, perkText } from '../data/gems';
 import type { GemPerk } from '../game/types';
 import { LEGENDARY_POWERS, LEGENDARY_FLAVOR } from '../data/legendaries';
 import { SET_PERKS, SET_STEPS, setEffectText, setStep, type SetPerkDef } from '../data/setPerks';
@@ -113,7 +113,7 @@ export function itemScore(item: Item | null, stats: Stats, twoHanded: boolean): 
     return v.physical * 100 + v.elemental * 50;
   }
   const t = CASTING_TOOLS[item.baseId];
-  if (t) return toolMult(t.grade, item.ilvl) * RARITY_POWER[item.rarity] * reinforceDmgMult(item.plus) * 100;
+  if (t) return toolMult(t.grade, item.ilvl) * toolNgPower(t, item.ilvl) * RARITY_POWER[item.rarity] * reinforceDmgMult(item.plus) * 100;
   if (item.kind === 'armor') {
     const d = armorPieceDefense(item.baseId, item.ilvl, item.plus);
     return DAMAGE_TYPES.reduce((a, k) => a + d[k], 0);
@@ -543,6 +543,17 @@ export function emptySocketText(item: Item, i: number): string {
   return `◇ Empty socket ${i + 1} (${socketKind(item) ?? 'weapon'} gems)`;
 }
 
+/** D476: what a damage gem (Brutal, Ember, Rime, Storm, Dawn, Dusk) does in a staff or talisman; nothing for a weapon's gem. */
+function toolDamageNote(g: Gem, inItem?: Item | null): HTMLElement[] {
+  if (!g.perks.some((p) => isDamageGem(p.family))) return [];
+  const school = inItem ? CASTING_TOOLS[inItem.baseId]?.school : undefined;
+  if (inItem && !school) return [];
+  const staff = 'In a staff, damage perks also work on its Brain spells (no status buildup from spells).';
+  const talisman = "In a talisman, damage perks only make Bless Weapon's Holy bigger, not other prayers.";
+  const text = !school ? `${staff} ${talisman}` : TOOL_GEM_DAMAGE[school] === 'spells' ? staff.replace('In a staff', 'In this staff') : talisman.replace('In a talisman', 'In this talisman');
+  return [h('div', { class: 'small dim-text', 'data-testid': 'gem-tool-note' }, text)];
+}
+
 /** `inItem`: the weapon it sits in, so Leech shows what it heals there (D386) and a status gem its buildup there (D414). */
 export function gemTooltip(g: Gem, inItem?: Item | null): HTMLElement {
   const lm = speedMultIn(inItem);
@@ -558,6 +569,7 @@ export function gemTooltip(g: Gem, inItem?: Item | null): HTMLElement {
     ...(leech ? [h('div', { class: 'small dim-text' }, tag ? `Leech heals ×${lm} in this ${tag} weapon.` : 'Leech heals ×1.5 in a Medium weapon and ×2 in a Slow one (as shown once socketed).')] : []),
     ...(g.perks.some((p) => p.family === 'vigor') ? [h('div', { class: 'small dim-text', 'data-testid': 'gem-vigor-note' }, `Vigor: −${Math.round(VIGOR_MAX_CUT * 100)}% at most (a Lv 50 Orange perk); the Vigor in one weapon adds up to no more than that.`)] : []),
     ...(status ? [h('div', { class: 'small dim-text', 'data-testid': 'gem-buildup-note' }, tag ? `Status buildup ×${lm} in this ${tag} weapon (per hit).` : 'Status buildup is per hit: ×1.5 in a Medium weapon and ×2 in a Slow one (as shown once socketed).')] : []),
+    ...toolDamageNote(g, inItem),
     h('div', { class: 'small dim-text' }, gemKind(g) === 'armor' ? 'Armor sockets only.' : 'Weapon sockets only.'),
     h('div', { class: 'small dim-text' }, 'Rolls: ', ...GEM_QUALITIES.flatMap((qd, i) => [i ? ' · ' : '', h('span', { style: `color:${qd.color}` }, qd.label)]), ' (−50% … +50%). Level 1–50: ×0.25 … ×3.'),
   );

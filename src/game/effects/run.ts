@@ -9,7 +9,8 @@ import { spawnTelegraphs } from '../combat/telegraph';
 import { ENEMY_PROJECTILE_RANGE, glowenCycleMult, spellDamageMult, spellUtility } from '../combat/formulas';
 import { ROOM_MAX_X, ROOM_MAX_Y, ROOM_MIN_X, ROOM_MIN_Y, resolvePattern, type PatternCtx, type Shape } from '../combat/patterns';
 import { spawnHazard } from '../systems/hazards';
-import { toolForSchool } from '../player/derived';
+import { toolForSchool, toolGemDamageMult } from '../player/derived';
+import { TOOL_GEM_DAMAGE } from '../../data/gems';
 import { collapseFloor } from '../boss/platform';
 import type { BuffStat, DamageType, EffectDef, EnemyDef, PatternDef, Team } from '../types';
 import type { DamageSpec, Entity, World } from '../world';
@@ -34,7 +35,10 @@ export interface EffectCtx {
   tag: string;
   /** a player's spell: its school, whose stat sets the spell's early damage bonus (D343) */
   school?: 'brain' | 'prayer';
-  /** a spell zone's tick (D374): whose hand's lifesteal heals (the school's tool), with no other effect on the damage */
+  /**
+   * a spell zone's tick (D374): whose hand's lifesteal heals (the school's tool) and, D476, whose staff's damage gems
+   * count; no other effect on the damage (no early bonus, D343)
+   */
   lifestealSchool?: 'brain' | 'prayer';
   /** a player's spell: its id, carried by the buffs it gives so their icons show (D373) */
   spellId?: string;
@@ -98,7 +102,13 @@ function damageSpec(w: World, e: Extract<EffectDef, { op: 'damage' }>, ctx: Effe
       // D343: +40% at 30 Brain / Prayer or less, fading to nothing at 300
       if (ctx.school) amt *= spellDamageMult(d.stats[ctx.school]);
     }
+    // D476: a staff's damage gems raise its Brain spells' hits, its zones' ticks too (Brutal, then each add's share on
+    // top as its type); a talisman's do not reach prayers (only Bless Weapon, in the buff below)
+    const gemSchool = src?.pl && ctx.isSpell ? (ctx.school ?? ctx.lifestealSchool) : undefined;
+    const tg = gemSchool && TOOL_GEM_DAMAGE[gemSchool] === 'spells' ? src!.pl!.derived.spellGem?.[gemSchool] : undefined;
+    if (tg) amt *= 1 + tg.dmgPct;
     spec.dmg = { [e.type]: amt };
+    if (tg) for (const a of tg.addDmg) spec.dmg[a.type] = (spec.dmg[a.type] ?? 0) + amt * a.pct;
     // D369, D374: a spell's lifesteal (its own hits and its zone's ticks) is the hand's whose staff or talisman cast it
     const lsSchool = ctx.school ?? ctx.lifestealSchool;
     if (src?.pl && ctx.isSpell && lsSchool) spec.lifestealPct = toolForSchool(src.pl.derived, lsSchool)?.hand === 'off' ? src.pl.derived.off.lifesteal : src.pl.derived.lifesteal;
@@ -349,6 +359,15 @@ function spellBuffAmount(stat: string, amount: number): number {
   return amount;
 }
 
+/**
+ * D476: a talisman's damage gems make Bless Weapon's Holy (a prayer's timed Holy weapon buff) bigger, by the same
+ * multiplier a staff's give Brain spells, after the buff's own 80% cap (D182).
+ */
+export function weaponBuffGemMult(e: EffectDef, ctx: Pick<EffectCtx, 'school'>, src: Entity | undefined): number {
+  if (e.op !== 'buff' || e.stat !== 'holyConvertPct' || !ctx.school || !src?.pl) return 1;
+  return TOOL_GEM_DAMAGE[ctx.school] === 'weaponBuff' ? toolGemDamageMult(src.pl.derived, ctx.school) : 1;
+}
+
 function runOne(w: World, e: EffectDef, ctx: EffectCtx): void {
   const src = w.get(ctx.sourceId);
   const now = w.time;
@@ -437,7 +456,7 @@ function runOne(w: World, e: EffectDef, ctx: EffectCtx): void {
           id,
           stat: e.stat as BuffStat,
           // D422: Overload's spell-cooldown cut is exactly what it lists, whatever the Spell Skill
-          amount: spell && e.stat !== 'spellCooldownPct' ? spellBuffAmount(e.stat, e.amount * u) : e.amount,
+          amount: spell && e.stat !== 'spellCooldownPct' ? spellBuffAmount(e.stat, e.amount * u) * weaponBuffGemMult(e, ctx, src) : e.amount,
           durationS: e.durationS * sd,
           maxStacks: e.op === 'buff' ? (e.maxStacks ?? 1) : 1,
           sourceId: ctx.sourceId,

@@ -4,9 +4,20 @@ import { glyphText } from '../glyphs';
 import { SPELLS } from '../../data/spells';
 import type { Character } from '../../game/types';
 import { btn, h } from '../dom';
-import { computeDerived, toolForSchool } from '../../game/player/derived';
+import { computeDerived, toolForSchool, toolGemDamageMult, type Derived } from '../../game/player/derived';
+import { TOOL_GEM_DAMAGE } from '../../data/gems';
 import { spellSkill } from '../../game/skills/use';
 import { spellDamageMult, spellUtility } from '../../game/combat/formulas';
+
+/** D476: what the staff's or talisman's damage gems do: a staff's raise its spells' hits, a talisman's Bless Weapon. */
+export function toolGemNote(d: Derived, school: 'brain' | 'prayer'): string {
+  const g = d.spellGem[school];
+  const m = toolGemDamageMult(d, school);
+  if (m <= 1) return '';
+  if (TOOL_GEM_DAMAGE[school] === 'weaponBuff') return ` · talisman gems: Bless Weapon's Holy ×${m.toFixed(2)}`;
+  const adds = g.addDmg.map((a) => `+${Math.round(a.pct * 100)}% as ${a.type[0]!.toUpperCase()}${a.type.slice(1)}`).join(', ');
+  return ` · staff gems: spell hits ×${(1 + g.dmgPct).toFixed(2)}${adds ? `, ${adds} on top` : ''}`;
+}
 
 export function setLoadout(c: Character, school: 'brain' | 'prayer', slot: number, spellId: string | null): string {
   if (spellId) {
@@ -41,7 +52,7 @@ export function renderSpellTab(el: HTMLElement, c: Character, onChange: () => vo
     const d = computeDerived(c);
     if (toolForSchool(d, school)) {
       const sk = spellSkill(d, school);
-      box.appendChild(h('div', { class: 'small', 'data-testid': `spell-skill-${school}` }, h('b', null, `Spell Skill ${sk}`), ` · spells deal ×${((sk / 100) * spellDamageMult(d.stats[school])).toFixed(2)} and heal ×${(sk / 100).toFixed(2)}, other effects ×${spellUtility(sk / 100).toFixed(2)} (listed amounts are at 100)`));
+      box.appendChild(h('div', { class: 'small', 'data-testid': `spell-skill-${school}` }, h('b', null, `Spell Skill ${sk}`), ` · spells deal ×${((sk / 100) * spellDamageMult(d.stats[school])).toFixed(2)} and heal ×${(sk / 100).toFixed(2)}, other effects ×${spellUtility(sk / 100).toFixed(2)} (listed amounts are at 100)${toolGemNote(d, school)}`));
     } else box.appendChild(h('div', { class: 'small dim-text' }, `Hold a ${school === 'brain' ? 'staff' : 'talisman'} to cast these. Its Spell Skill grows with your ${school === 'brain' ? 'Brain' : 'Prayer'} and its scaling.`));
     for (let i = 0; i < 3; i++) {
       const id = lo[i];

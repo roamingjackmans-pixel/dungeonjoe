@@ -4,7 +4,7 @@ import { weaponOf } from '../items/weaponOf';
 import { armorPiecePoise } from '../../data/armor';
 import { SHIELD_POISE } from '../../data/shields';
 import { SHIELDS, shieldStability, shieldValues } from '../../data/shields';
-import { CASTING_TOOLS, toolBash } from '../../data/castingTools';
+import { CASTING_TOOLS, toolBash, toolNgPower } from '../../data/castingTools';
 import { armorPieceDefense } from '../../data/armor';
 import { AFFIXES, affixBuildup } from '../../data/affixes';
 import { SET_PERKS, setStep } from '../../data/setPerks';
@@ -69,8 +69,11 @@ export interface Derived {
   spellPowerPct: number;
   /** spells' buffs, hazards, walls and barriers last this much longer, from Talisman proficiency (D371) */
   spellDurationPct: number;
-  /** D399: Lingering (+duration) and Expanse (+area size) gems in staffs and talismans, by school, as shares */
-  spellGem: Record<'brain' | 'prayer', { duration: number; area: number }>;
+  /**
+   * D399: Lingering (+duration) and Expanse (+area size) gems in staffs and talismans, by school, as shares; D476: their
+   * damage gems too (Brutal as `dmgPct`, the adds), which reach Brain spells and Bless Weapon (TOOL_GEM_DAMAGE)
+   */
+  spellGem: Record<'brain' | 'prayer', SpellGem>;
   defense: Record<DamageType, number>;
   defensePct: Partial<Record<DamageType, number>>;
   offKind: 'shield' | 'staff' | 'talisman' | null;
@@ -118,6 +121,24 @@ export interface Derived {
 }
 
 export type SpellSchool = 'brain' | 'prayer';
+
+/** A school's staff or talisman gems (D399, D476). */
+export interface SpellGem {
+  duration: number;
+  area: number;
+  /** Brutal, as a share */
+  dmgPct: number;
+  /** Ember, Rime, Storm, Dawn and Dusk: their share of the hit, on top as their type */
+  addDmg: { type: DamageType; pct: number }[];
+}
+const spellGemOf = (): SpellGem => ({ duration: 0, area: 0, dmgPct: 0, addDmg: [] });
+
+/** D476: a school's casting-tool damage gems as one multiplier, (1 + Brutal) × (1 + the adds' shares). */
+export function toolGemDamageMult(d: Pick<Derived, 'spellGem'>, school: SpellSchool): number {
+  const g = d.spellGem?.[school];
+  if (!g) return 1;
+  return (1 + g.dmgPct) * (1 + g.addDmg.reduce((s, a) => s + a.pct, 0));
+}
 
 export interface HeldTool {
   def: CastingToolDef;
@@ -301,7 +322,7 @@ export function computeDerived(c: Character): Derived {
     (shield && !twoHanded ? (SHIELD_POISE[shield.size] ?? 0) : 0);
   const weaponMeetsReq = main ? meetsRequirements(itemRequirements(main), stats, twoHanded) : true;
   const held = (def: CastingToolDef | null, item: Item | null, hand: 'main' | 'off'): HeldTool | null =>
-    def && item ? { def, item, hand, ilvl: item.ilvl, meetsReq: meetsRequirements(itemRequirements(item), stats, false), mult: toolMult(def.grade, item.ilvl) * RARITY_POWER[item.rarity] * reinforceDmgMult(item.plus) } : null; // D227: reinforcement too
+    def && item ? { def, item, hand, ilvl: item.ilvl, meetsReq: meetsRequirements(itemRequirements(item), stats, false), mult: toolMult(def.grade, item.ilvl) * toolNgPower(def, item.ilvl) * RARITY_POWER[item.rarity] * reinforceDmgMult(item.plus) } : null; // D227: reinforcement too
   // two-handing sets the off hand aside but a tool in the weapon hand still casts (held in both hands)
   const mainTool = held(mainToolDef, main, 'main');
   const offTool = twoHanded ? null : held(tool, off, 'off');
@@ -325,8 +346,8 @@ export function computeDerived(c: Character): Derived {
   // D369: each hand's weapon gems, kept apart
   const gemMain = gemHand();
   const gemOff = gemHand();
-  /** D399: Lingering and Expanse gems in staffs and talismans, by school */
-  const spellGem = { brain: { duration: 0, area: 0 }, prayer: { duration: 0, area: 0 } };
+  /** D399: Lingering and Expanse gems in staffs and talismans, by school; D476: their damage gems */
+  const spellGem = { brain: spellGemOf(), prayer: spellGemOf() };
   let poisePct = 0;
   let shardFind = 0;
   let glowenFind = 0;
@@ -444,6 +465,13 @@ export function computeDerived(c: Character): Derived {
         if (pk.family === 'lingering') spellGem[school].duration += v / 100;
         else if (pk.family === 'expanse') spellGem[school].area += v / 100;
         continue;
+      }
+      // D476: a damage gem in a staff or talisman counts for its school as well (a staff's for its Brain spells, a
+      // talisman's for Bless Weapon), on top of what it does for the hand that holds it
+      const toolSchool = it.kind === 'staff' || it.kind === 'talisman' ? CASTING_TOOLS[it.baseId]?.school : undefined;
+      if (toolSchool) {
+        if (pk.family === 'brutal') spellGem[toolSchool].dmgPct += v / 100;
+        else if (gd.adds) spellGem[toolSchool].addDmg.push({ type: gd.adds.type, pct: v / 100 });
       }
       // D369: a weapon gem works only for the hand it sits in
       const gh = it === c.equipment.main ? gemMain : it === c.equipment.off ? gemOff : null;

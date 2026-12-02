@@ -16,6 +16,47 @@ export const CASTING_TOOLS: Record<string, CastingToolDef> = {
 export const CASTING_TOOL_IDS = Object.keys(CASTING_TOOLS);
 
 /**
+ * D476: Brain spells keep pace in New Game+. A staff above item level 8 (a New Game+ drop, D299: ilvl = zone + 8 × cycle)
+ * has its power (toolMult, so its Spell Skill) multiplied by its item level's factor, by the cycle (row) and zone (column)
+ * that item level drops in; later item levels keep NG+10 zone 8's. Fitted by `npm run balance:hpfit` (tests/sim/hpfit.sim.ts)
+ * so the decent Brain caster with a B staff takes about 30% longer than the decent melee builds to kill each boss (the
+ * owner's: a caster stands back, safer, so a little slower). Never below 1 and never lower at a higher item level, so a
+ * New Game+ staff is never weaker than the formula or than one from earlier.
+ */
+// NG_STAFF_POWER:BEGIN
+export const NG_STAFF_POWER: Record<number, number[]> = {
+  1: [1, 1, 1, 1, 1, 1, 1, 1],
+  2: [1, 1.005, 1.036, 1.059, 1.079, 1.084, 1.091, 1.098],
+  3: [1.1, 1.112, 1.121, 1.139, 1.159, 1.171, 1.189, 1.199],
+  4: [1.209, 1.221, 1.232, 1.251, 1.271, 1.29, 1.301, 1.314],
+  5: [1.326, 1.336, 1.346, 1.36, 1.378, 1.396, 1.406, 1.42],
+  6: [1.43, 1.442, 1.454, 1.469, 1.489, 1.506, 1.516, 1.52],
+  7: [1.526, 1.529, 1.533, 1.539, 1.547, 1.553, 1.57, 1.575],
+  8: [1.581, 1.584, 1.586, 1.594, 1.6, 1.607, 1.61, 1.614],
+  9: [1.617, 1.621, 1.624, 1.631, 1.639, 1.654, 1.664, 1.674],
+  10: [1.687, 1.697, 1.706, 1.719, 1.736, 1.749, 1.76, 1.771],
+};
+// NG_STAFF_POWER:END
+
+/** A staff's New Game+ factor at this item level (D476); 1 in the first playthrough. */
+export function staffNgPower(ilvl: number): number {
+  const l = Math.round(ilvl);
+  if (l <= 8) return 1;
+  const cycles = Object.keys(NG_STAFF_POWER).map(Number);
+  if (!cycles.length) return 1;
+  const last = Math.max(...cycles);
+  const cycle = Math.floor((l - 1) / 8);
+  // past the table: its last value (NG+10 zone 8), so a later staff is never weaker than an earlier one
+  if (cycle > last) return NG_STAFF_POWER[last]?.[7] ?? 1;
+  return NG_STAFF_POWER[cycle]?.[((l - 1) % 8)] ?? 1;
+}
+
+/** A casting tool's power on top of its grade and item level (D476): a staff's New Game+ factor, a talisman's 1. */
+export function toolNgPower(def: Pick<CastingToolDef, 'school'>, ilvl: number): number {
+  return def.school === 'brain' ? staffNgPower(ilvl) : 1;
+}
+
+/**
  * A staff or talisman held in the weapon hand (D117) swings like this: a modest bash with no weapon skills
  * and it casts its spells on Q/E/R, the weapon-skill keys (D201).
  * A staff is a long stick (Bonk D, Brain E); a talisman is a short smack (Bonk E, Prayer D, 25% of it Holy).

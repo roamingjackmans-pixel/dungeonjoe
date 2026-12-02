@@ -8,6 +8,7 @@ import { newCharacter } from '../../src/game/player/character';
 import { spawnPlayer } from '../../src/game/player/player';
 import { toolForSchool } from '../../src/game/player/derived';
 import { castSpeedFor, spellPowerMult } from '../../src/game/skills/use';
+import { effectSpec, runEffects, type EffectCtx } from '../../src/game/effects/run';
 import { attackDamage, spawnEnemy } from '../../src/game/enemies/spawn';
 import { bossDefOf, bossPhaseCheck, phaseFloor } from '../../src/game/combat/bossPhase';
 import { STAT_CAP, attackStaminaCost, levelCost, itemLevelFor, enemyShardMult } from '../../src/game/combat/formulas';
@@ -23,8 +24,8 @@ import { GEMS, MAX_GEM_PERKS, WEAPON_GEM_FAMILIES, gemDropLevel, gemEffect, gemQ
 import { ARMOR_SETS } from '../../src/data/armor';
 import { expectedReinforce } from '../../src/data/essence';
 import { makeItem } from '../../src/game/items/make';
-import type { BossDef, ClassId, DamageType, EffectDef, Gem, GemFamily, Item, Rarity, StatId } from '../../src/game/types';
-import { effDmg, lightDps } from './measure';
+import type { BossDef, ClassId, DamageType, EffectDef, Gem, GemFamily, Item, Rarity, SpellDef, StatId } from '../../src/game/types';
+import { effDmg, effDmgBy, lightDps } from './measure';
 
 export const ZONES = [1, 2, 3, 4, 5, 6, 7, 8] as const;
 const SHARD_SEEDS = 24;
@@ -260,8 +261,55 @@ export function spellRows(): SpellRow[] {
     .filter((r) => r.dmg > 0);
 }
 
-/** A caster's spell damage per second: the best three damaging spells it can cast, cast as often as time allows. */
-export function casterDps(w: World, p: Entity, school: 'brain' | 'prayer'): { dps: number; spells: string[]; spellDps: number; melee: number } {
+/**
+ * A spell's damage on one target from this caster, through the game's own damage spec (effectSpec, effects/run.ts):
+ * Spell Skill, the staff's element bonus, the early bonus (D343; a zone's ticks run without it, D374) and the staff's
+ * damage gems (D476). (Before D476 the report took the listed damage × Spell Skill, without the bonus or the element.)
+ */
+export function spellDmg(w: World, p: Entity, s: SpellDef): number {
+  const powerMult = spellPowerMult(p, s);
+  const ctx = (inZone: boolean): EffectCtx => ({
+    sourceId: p.id,
+    team: 0,
+    x: p.x,
+    y: p.y,
+    aimX: p.x + 100,
+    aimY: p.y,
+    targetId: 0,
+    powerMult,
+    isSpell: true,
+    isSkill: false,
+    baseDamage: p.pl!.derived.weaponPower,
+    windupS: 0,
+    tag: 'report',
+    ...(inZone ? { lifestealSchool: s.school } : { school: s.school, spellId: s.id }),
+  });
+  return effDmgBy(s.effect, (e, inZone) => Object.values(effectSpec(w, e, ctx(inZone))?.dmg ?? {}).reduce((a: number, b) => a + (b ?? 0), 0));
+}
+
+/**
+ * `asTuned`: measure a caster as the report did before D476 (listed spell damage × Spell Skill, no early bonus, no staff
+ * element, no Bless Weapon): the measure the room enemies' HP was tuned with, which the HP fit's room yardstick keeps.
+ */
+export interface DpsOpts {
+  asTuned?: boolean;
+}
+
+/** The weapon buff a caster of this school keeps up on the weapon in its hand (Bless Weapon), if it can cast one. */
+function weaponBuffSpell(p: Entity, school: 'brain' | 'prayer'): SpellDef | null {
+  const d = p.pl!.derived;
+  if (d.mainTool || !d.weaponItem) return null;
+  const stat = school === 'brain' ? d.stats.brain : d.stats.prayer;
+  return Object.values(SPELLS).find((s) => s.school === school && s.weaponBuff && s.req <= stat) ?? null;
+}
+
+/**
+ * A caster's damage per second: its best damaging spells (three, or two beside a weapon buff), cast as often as time and
+ * stamina allow, and light attacks with the weapon in hand in the time and stamina left. A Prayer caster with a weapon
+ * keeps Bless Weapon up if that is better (D476: its talisman's damage gems make the Holy bigger), cast for real through
+ * the game's effect code so its size, cap and duration are the game's.
+ */
+export function casterDps(w: World, p: Entity, school: 'brain' | 'prayer', o: DpsOpts = {}): { dps: number; spells: string[]; spellDps: number; melee: number } {
   const d = p.pl!.derived;
   const stat = school === 'brain' ? d.stats.brain : d.stats.prayer;
   // a spell is cast with its tool's hand: that hand's cast speed (its Quicksilver) and stamina cost (its Vigor), as use.ts does
@@ -271,37 +319,55 @@ export function casterDps(w: World, p: Entity, school: 'brain' | 'prayer'): { dp
   const options = Object.values(SPELLS)
     .filter((s) => s.school === school && s.req <= stat && !s.weaponBuff)
     .map((s) => {
-      const dmg = effDmg(s.effect, 'base') * spellPowerMult(p, s);
+      const dmg = o.asTuned ? effDmg(s.effect, 'base') * spellPowerMult(p, s) : spellDmg(w, p, s);
       const castS = s.castS / cs + busyS(s.effect);
       const cd = Math.max(castS, s.cooldownS * (1 - d.spellCdr));
       return { s, dmg, castS, cd };
     })
     .filter((o) => o.dmg > 0)
     .sort((a, b) => b.dmg / b.castS - a.dmg / a.castS);
-  let room = 1;
-  let dps = 0;
-  let stamPerS = 0;
-  const used: string[] = [];
-  for (const o of options) {
-    if (used.length >= 3 || room <= 0) break;
-    const occ = o.castS / o.cd;
-    const f = Math.min(1, room / occ);
-    dps += (f * o.dmg) / o.cd;
-    stamPerS += (f * attackStaminaCost(o.s.stamina, stamCost, 0, d.maxStam)) / o.cd;
-    room -= f * occ;
-    used.push(o.s.name);
-  }
+  const plainLight = lightDps(w, p).sustained;
   // stamina regen caps it (with the regen delay after each spend, about 80% of the regen is usable)
   const usable = d.regen * 0.8;
-  const cap = stamPerS > 0 ? Math.min(1, usable / stamPerS) : 1;
-  // the time and stamina the spells leave go to light attacks with the weapon in hand
-  const melee = lightDps(w, p).sustained * Math.max(0, room) * Math.max(0, 1 - stamPerS / usable);
-  return { dps: dps * cap + melee, spells: used, spellDps: dps * cap, melee };
+  const plan = (buff: { sp: SpellDef; castS: number; period: number; uptime: number; light: number } | null) => {
+    let room = buff ? 1 - buff.castS / buff.period : 1;
+    let dps = 0;
+    let stamPerS = buff ? attackStaminaCost(buff.sp.stamina, stamCost, 0, d.maxStam) / buff.period : 0;
+    const used: string[] = buff ? [buff.sp.name] : [];
+    for (const o of options) {
+      if (used.length >= 3 || room <= 0) break;
+      const occ = o.castS / o.cd;
+      const f = Math.min(1, room / occ);
+      dps += (f * o.dmg) / o.cd;
+      stamPerS += (f * attackStaminaCost(o.s.stamina, stamCost, 0, d.maxStam)) / o.cd;
+      room -= f * occ;
+      used.push(o.s.name);
+    }
+    const cap = stamPerS > 0 ? Math.min(1, usable / stamPerS) : 1;
+    // the time and stamina the spells leave go to light attacks with the weapon in hand
+    const light = buff ? buff.uptime * buff.light + (1 - buff.uptime) * plainLight : plainLight;
+    const melee = light * Math.max(0, room) * Math.max(0, 1 - stamPerS / usable);
+    return { dps: dps * cap + melee, spells: used, spellDps: dps * cap, melee };
+  };
+  const best = plan(null);
+  const sp = o.asTuned ? null : weaponBuffSpell(p, school);
+  if (!sp) return best;
+  // cast it for real, measure the blessed swings, then take it off again
+  const buffId = (sp.effect.find((e) => e.op === 'buff') as { id?: string } | undefined)?.id;
+  runEffects(w, sp.effect, { sourceId: p.id, team: 0, x: p.x, y: p.y, aimX: p.x, aimY: p.y, targetId: 0, powerMult: spellPowerMult(p, sp), isSpell: true, isSkill: false, baseDamage: d.weaponPower, windupS: 0, tag: 'report', school, spellId: sp.id });
+  const b = (p.buffs ?? []).find((x) => x.spell === sp.id || x.id === buffId);
+  const durS = b ? b.until - w.time : 0;
+  const blessed = lightDps(w, p).sustained;
+  p.buffs = (p.buffs ?? []).filter((x) => x !== b);
+  const castS = sp.castS / cs;
+  const period = Math.max(castS, sp.cooldownS * (1 - d.spellCdr));
+  const withBuff = plan({ sp, castS, period, uptime: Math.min(1, durS / period), light: blessed });
+  return withBuff.dps > best.dps ? withBuff : best;
 }
 
-export function playerDps(b: Build, w: World, p: Entity): { dps: number; burst: number; note: string } {
+export function playerDps(b: Build, w: World, p: Entity, o: DpsOpts = {}): { dps: number; burst: number; note: string } {
   if (b.caster) {
-    const c = casterDps(w, p, b.caster);
+    const c = casterDps(w, p, b.caster, o);
     return { dps: c.dps, burst: c.dps, note: `${c.spells.join(', ') || 'no spell castable'}; spells ${r0(c.spellDps)} + weapon ${r0(c.melee)}` };
   }
   const l = lightDps(w, p);
@@ -322,6 +388,16 @@ export function bossTargetS(zone: number, cycle: number): number | null {
   const base = cycle === 1 ? (zone === 8 ? 480 : 300) : zone === 8 ? 660 + 50 * late : 480 + 30 * late;
   return base * ngBossHpTrim(cycle, zone);
 }
+
+/** The report's melee builds (D476: what a Brain caster is measured against). */
+export const MELEE = BUILDS.filter((b) => !b.caster && ['greathammer', 'twin_daggers', 'longsword'].includes(b.main));
+/**
+ * D476: the Brain caster a staff's New Game+ factor is fitted on: the report's Brain caster with a B staff (Arcane,
+ * Void and Storm Staffs are B; the report's own Brain rows hold the starter C staff and the S Archmagister's Rod).
+ */
+export const BRAIN_YARDSTICK: Build = { name: 'Brain caster: B staff (Arcane Staff)', cls: 'scholar', main: 'rapier', off: 'arcane_staff', split: { brain: 0.55, hp: 0.3, endurance: 0.15 }, caster: 'brain' };
+/** D476 (owner): a decent Brain caster takes this much longer than the decent melee builds to kill a boss (it stands back). */
+export const BRAIN_TO_MELEE = 1.3;
 
 /** Sockets a decent New Game+ weapon has filled: an Epic with two (half of them drop so) or any Legendary. */
 export const DECENT_SOCKETS = 2;
@@ -367,6 +443,11 @@ function decentGems(families: GemFamily[], level: number, q: number): Gem[] {
 }
 
 const orderMemo = new Map<string, { hand: 'main' | 'off'; order: GemFamily[] }>();
+/** Forget the decent builds' gem picks (a build's, or every one): after a change to what the picks are measured on. */
+export function clearDecentMemo(b?: Build): void {
+  if (!b) orderMemo.clear();
+  else for (const k of [...orderMemo.keys()]) if (k.startsWith(`${b.name}:`)) orderMemo.delete(k);
+}
 /**
  * The perks a decent player fuses toward for a build (fusing picks perks, D286): chosen one at a time, each the family
  * that raises the build's damage per second most, one of each effect a gem (D369), both gems the same. Measured at zone

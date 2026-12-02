@@ -184,6 +184,13 @@ the Archmagister's Rod). Talismans use the weapon table. Spells deal and heal Sp
 amounts; their other effects grow more gently. A tool's bonus adds its % to spells of its element (or to heals). Cast
 speed scales cast times. A staff casts only Brain spells, a talisman only Prayer spells; each holds three.
 
+**New Game+ staffs** (D476): a staff above item level 8 multiplies its toolMult (so its Spell Skill) by its item level's
+factor (`NG_STAFF_POWER`, by the cycle and zone that item level drops in): ×1 through NG+1, ×1.0–1.1 at NG+2, ×1.1–1.2 at
+NG+3, ×1.33–1.42 at NG+5, ×1.53–1.58 at NG+7, ×1.69–1.77 at NG+10, then NG+10 zone 8's ×1.77. Fitted by
+`npm run balance:hpfit` so the decent Brain caster with a B staff takes about 30% longer than melee to kill a boss (the
+owner's: it stands back, safer). Talismans have none. **Damage gems** (Brutal, Ember, Rime, Storm, Dawn, Dusk) in a
+staff also raise its Brain spells; in a talisman only Bless Weapon (§10).
+
 | Tool | School | Req | Grade | Cast speed | Weight | Bonus |
 |---|---|---|---|---|---|---|
 | **Apprentice Staff** | Brain (staff) | 8 | C 0.9 | 1 | 2.5 | — *"Scholar's start. Still has the price tag."* |
@@ -369,7 +376,11 @@ Magic, so never both on one gem), all weapon perks or all armor perks. Weapon ge
 armor gems in armour and shields (D227). **A weapon gem works only for the hand it sits in** (D369): the weapon hand's
 gems for its swings and skills (and spells cast through a staff or talisman held there), the off hand's for its
 crossbow's shots and skills and its staff's or talisman's spells. Off-hand Quicksilver speeds those, not the main
-weapon; off-hand Leech heals on those hits only. Fleetfoot (dodge) counts only from the weapon hand. Each perk has its own **level** (1–50) and
+weapon; off-hand Leech heals on those hits only. Fleetfoot (dodge) counts only from the weapon hand. **Damage gems in a
+staff or talisman** (D476) also count for its school, whichever hand holds it: a staff's Brutal adds its % to every
+Brain spell hit (zone ticks too) and its Ember / Rime / Storm / Dawn / Dusk add their share of that hit on top as their
+type (no status buildup from spells); a talisman's make only Bless Weapon's Holy bigger, × (1 + Brutal) × (1 + the
+adds), and leave prayers' damage alone. The same gems in a weapon do nothing for spells. Each perk has its own **level** (1–50) and
 **quality roll** (−50% … +50%):
 
 - **Strength** = the family's baseline × level multiplier × (1 + roll). Level 1 is ×0.25 of the baseline, level 50

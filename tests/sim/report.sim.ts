@@ -22,7 +22,7 @@ import { reinforceGlowen, reinforceDmgMult as reinforceMult, MAX_REINFORCE } fro
 import { RARITY_POWER } from '../../src/data/proficiency';
 import type { DamageType, StatId } from '../../src/game/types';
 import { effDmg, lightDps, type Dps } from './measure';
-import { BUILDS, LEVEL_AT, SHARDS_AT, bossTargetS, buildPlayer, computeLevels, decentGear, decentPlayer, gearIlvl, item, plusFor, playerDps, rarityFor, spellRows, zoneBosses, zoneFoes, type BossRow, type FoeHit, type ZoneFoes } from './builds';
+import { BRAIN_TO_MELEE, BRAIN_YARDSTICK, BUILDS, LEVEL_AT, MELEE, SHARDS_AT, bossTargetS, buildPlayer, computeLevels, decentGear, decentPlayer, gearIlvl, item, plusFor, playerDps, rarityFor, spellRows, zoneBosses, zoneFoes, type BossRow, type FoeHit, type ZoneFoes } from './builds';
 
 const OUT = 'docs/balance/report.md';
 const CYCLES = [0, 1, 2, 3, 4, 5, 6, 7, 10] as const;
@@ -148,7 +148,7 @@ function section2(foes: Record<string, ZoneFoes>, bosses: Record<string, BossRow
   out('## 2. Time to kill and hits to die');
   out();
   out(
-    'Each build at the zone\'s expected level, with points split as listed, wearing the zone\'s full **medium armour set at Rare (blue)** and its weapon at the zone\'s item level (no affixes), both reinforced as far as that area allows, the weapon at the rarity assumed below. From NG+1 each build is the **decent build** the New Game+ HP is sized for (D475): both weapon sockets filled (a caster\'s casting tool if that serves it better), each gem with the cycle\'s perk count (one in the first zone of NG+1, two after; two in the first zone of NG+2, three after) of the families that raise that build\'s damage most, at the zone\'s average gem level and quality roll (listed under each cycle). Stats go to 999. **DPS** is sustained light-attack damage per second (swing until the stamina bar is empty, then wait for it to refill); casters cast their three best damaging spells as often as cooldowns, cast time and stamina allow. **TTK** = seconds of that DPS to kill the zone\'s average room enemy / its boss (all phases). **Hits** = average hits of the zone\'s room enemies / the boss\'s biggest hit to kill the build, after its defense.',
+    'Each build at the zone\'s expected level, with points split as listed, wearing the zone\'s full **medium armour set at Rare (blue)** and its weapon at the zone\'s item level (no affixes), both reinforced as far as that area allows, the weapon at the rarity assumed below. From NG+1 each build is the **decent build** the New Game+ HP is sized for (D475): both weapon sockets filled (a caster\'s casting tool if that serves it better), each gem with the cycle\'s perk count (one in the first zone of NG+1, two after; two in the first zone of NG+2, three after) of the families that raise that build\'s damage most, at the zone\'s average gem level and quality roll (listed under each cycle). Stats go to 999. **DPS** is sustained light-attack damage per second (swing until the stamina bar is empty, then wait for it to refill); casters cast their three best damaging spells as often as cooldowns, cast time and stamina allow, each hit through the game\'s own damage code (Spell Skill, the early bonus, the staff\'s element, the staff\'s damage gems, D476), and swing the weapon in hand with the time and stamina left; a Prayer caster keeps Bless Weapon up on it when that is better (its talisman\'s damage gems make the Holy bigger, D476). **TTK** = seconds of that DPS to kill the zone\'s average room enemy / its boss (all phases). **Hits** = average hits of the zone\'s room enemies / the boss\'s biggest hit to kill the build, after its defense.',
   );
   out();
   out(table(['Cycle', ...ZONES.map((z) => `Z${z}`)], CYCLES.map((c) => [cycleName(c), ...ZONES.map((z) => `L${LEVEL_AT[c]![z - 1]} · ilvl ${gearIlvl(z, c)}${gearIlvl(z, c) > itemLevelFor(z, c) ? ` (drops ${itemLevelFor(z, c)})` : ''} · ${rarityFor(z, c)} +${plusFor(z, c)}`)])));
@@ -192,6 +192,20 @@ function section2(foes: Record<string, ZoneFoes>, bosses: Record<string, BossRow
     out();
     for (const [b, notes] of casterNotes) out(`- ${b}: ${notes.join(' · ')}`);
     casterNotes.clear();
+    // D476: the casters against the melee builds; the Brain caster with a B staff is what the staffs' factor is fitted on
+    // (from NG+1; the first playthrough is shown as it is)
+    const dpsOf = (b: (typeof BUILDS)[number], z: number): number => {
+      const { w, p } = decentPlayer(b, LEVEL_AT[c]![z - 1]!, z, c);
+      return playerDps(b, w, p).dps;
+    };
+    const vsMelee = (b: (typeof BUILDS)[number]): string => {
+      const xs = ZONES.map((z) => {
+        const melee = MELEE.map((m) => dpsOf(m, z)).sort((x, y) => x - y)[Math.floor(MELEE.length / 2)]!;
+        return (melee / dpsOf(b, z)).toFixed(2);
+      });
+      return `${b.name.replace(/ caster: /, ' ')} ${xs.join(' ')}`;
+    };
+    out(`- Boss time ÷ the melee builds' median, Z1–Z8 (D476: from NG+1 a Brain caster with a B staff aims at ×${BRAIN_TO_MELEE}): ${[BRAIN_YARDSTICK, ...BUILDS.filter((b) => b.caster)].map(vsMelee).join(' · ')}.`);
     if (c >= 1) {
       const gemLine = (z: number): string => {
         const g = decentGear(BUILDS[0]!, z, c);

@@ -170,20 +170,29 @@ New Game+ 1.2× (NG+1 zone 1) to 9× (NG+10) faster than meant. A last factor by
 the random encounter boss and Wave Rush follow) sizes them for the **decent build**: the report's eight builds at the
 zone's expected level with both weapon sockets filled (a caster's casting tool when that serves it better), each gem
 with the cycle's perk count (one in NG+1 zone 1, then two; two in NG+2 zone 1, then three) of the families that raise
-that build's damage most (Ember + Brutal + Vigor for weapons, Vigor + Quicksilver + Tempo in a casting tool), at the
-zone's average gem level and roll, stats up to 999. **Room enemies**: that build's median kill time is what the plain
+that build's damage most (Ember + Brutal + Vigor for weapons; since D476 Ember + Brutal + Rime in a staff or talisman), at
+the zone's average gem level and roll, stats up to 999. **Room enemies**: that build's median kill time is what the plain
 build's was. **Bosses**: its median, hitting nonstop, takes the owner's fight length: **2.5 minutes** (the Landlord 4)
 at NG+1, **4** (5.5) at NG+2, 4.8 / 5.6 / 6.4 / 7.2 over NG+3–NG+6, **8** (11) at NG+7, and 8.5, 9, **9.5** (13.5) for
-NG+8–NG+10 (D301 and D311 with the D353, D354 and D367 trims). `npm run balance:hpfit` refits the table after any
-change to gems, builds or enemy HP.
+NG+8–NG+10 (D301 and D311 with the D353, D354 and D367 trims). `npm run balance:hpfit` refits the table (and the staffs'
+New Game+ factor first, D476) after any change to gems, builds, spells, staffs or enemy HP. D476 refitted it: with the
+Brain casters no longer the slowest of the eight builds, the middle build got faster, so New Game+ HP rose again (×1.2 at
+NG+1, about ×1.55 from NG+2) and the melee builds' boss fights with it (NG+2: about 160–195 s nonstop, was 107–130).
 
 | Cycle | NG+1 | NG+2 | NG+3 | NG+4 | NG+5 | NG+6 | NG+7 | NG+10 on |
 |---|---|---|---|---|---|---|---|---|
-| Room enemies × | 1.21–1.57 | 1.59–2.93 | 3.11–3.71 | 3.77–4.40 | 4.47–5.08 | 5.15–5.87 | 5.95–6.69 | 8.40–9.10 |
-| Bosses × | 1.76–2.38 | 2.36–4.03 | 4.11–5.32 | 5.09–5.82 | 5.95–6.90 | 6.80–7.88 | 7.63–8.88 | 10.73–12.72 |
+| Room enemies × | 1.32–2.10 | 2.18–4.42 | 4.79–5.78 | 5.87–6.89 | 7.02–7.99 | 8.10–9.30 | 9.42–10.62 | 13.46–14.51 |
+| Bosses × | 1.92–3.14 | 3.25–6.08 | 6.33–8.28 | 7.96–9.13 | 9.33–10.82 | 10.70–12.40 | 12.11–14.06 | 17.15–20.39 |
 
-Gems do not raise spell damage, so casters gain least from them: on NG+2 bosses the report's Brain and Prayer casters
-take about 2–5× the target and its melee builds about half.
+**Casters in New Game+** (D476, owner): a Brain caster beats a boss **about 30% slower than a melee build**, since it
+stands back and is safer. Damage gems in a staff raise its Brain spells (§8.9), and a staff above item level 8 carries
+a fitted power factor (`NG_STAFF_POWER` in `data/castingTools.ts`, in its Spell Skill: ×1 at NG+1, rising to ×1.1 at
+NG+3, ×1.53 at NG+7 and ×1.77 by NG+10 zone 8, where it stays) so the decent Brain caster with a **B staff** takes 1.3×
+the decent melee builds' median boss time from NG+2 on (at NG+1, where the factor stays 1, it takes 1.0–1.2×). The
+starter C staff takes about 1.9× and the S Archmagister's Rod about 0.9×. Prayers are not damage spells: a talisman's
+damage gems only make Bless Weapon bigger, and the report's Prayer caster (Sunray and Purify beside a blessed Dawn
+Glaive) takes 2–3× the melee time at NG+1 and about 5× from NG+3. In the first playthrough (no factor, D343's early
+spell bonus) a Brain caster with a B staff is about 0.7–0.95× the melee time and the starter staff about 0.85–1.3×.
 
 **Zone 3 room enemies** (D363): the enemies a zone 3 room's waves spawn (Elites too, every cycle) hit **25% harder** than the
 curve gives them (`ZONE_ROOM_ENEMY_DMG` in `data/roles.ts`). The Bloatking, what he summons in his arena, Mimics and
@@ -894,7 +903,7 @@ roll bands    = Green −50…−15% (55%) · Blue −15…+10% (30%) · Purple 
 | Quicksilver | +12% attack and cast speed | weapon |
 | Tempo | −12% skill cooldowns | weapon |
 | Fleetfoot | −0.6 s dodge recharge (3 s floor) | weapon |
-| Brutal | +11% damage | weapon |
+| Brutal | +11% damage (in a staff also its Brain spells; in a talisman only Bless Weapon, D476) | weapon |
 | Ember / Rime / Storm / Dawn / Dusk | **adds** 13.2% of the hit as Fire / Magic (frost) / Magic (lightning) / Holy / Void on top of it, with Burn / Chill / Shock buildup 13.2 × roll a hit, ×1.5 in a Medium weapon and ×2 in a Slow one, shown as a number (D283, D292, D414) | weapon |
 | Leech | 1.6% of max HP healed a hit (lifesteal, D325; ×4 by D355) | weapon |
 | Vigor | −11.1% stamina costs; a full perk (Lv 50, Orange) −50%, and the Vigor in one weapon adds up to −50% at most (D470) | weapon |
@@ -904,6 +913,12 @@ roll bands    = Green −50…−15% (55%) · Blue −15…+10% (30%) · Purple 
 | Gilt | +11% Glowen found | armor |
 | Lingering | +15% spell duration, in a staff or talisman for that school's spells (D399) | weapon |
 | Expanse | +10% spell area size (radius), in a staff or talisman for that school's spells (D399) | weapon |
+
+**Damage gems in a staff or talisman** (D476, owner): Brutal and the five adds (Ember, Rime, Storm, Dawn, Dusk) still
+work for the hand that holds the tool, and also for its school. A **staff's** raise its **Brain spells**: every Brain
+spell hit (a zone's ticks too) is +Brutal%, then each add puts its share of that hit on top as its own type (no status
+buildup from spells). A **talisman's** raise only **Bless Weapon**: its Holy share is × (1 + Brutal) × (1 + the adds),
+on top of its own limits; prayers deal no more (they are not damage spells). The Spells tab shows what the gems do.
 
 Caps still hold (attack speed ×1.6, cooldowns −50%, dodge 3 s, stamina cost ×0.3; a hand's Vigor −50%, D470).
 
@@ -999,7 +1014,8 @@ respawn (bosses, opened chests and killed mimics stay done). The map does not ch
 - **Spell Skill** (D182): `100 × tool grade × (1 + 0.35 (ilvl − 1)) × rarity power × reinforcement × (1 + letter
   weight × f(Brain or Prayer) × m) × (1 + proficiency and set spell power)`, with letter weights as weapons (C 0.8 …
   S 1.9) for talismans and a flatter table for staffs (S 1.33, A 1.25, B 1.15, C 0.8; D395). Spells **deal and heal Spell Skill / 100 × their listed amounts**, and their damage (not heals) is ×1.4 while
-  their school's stat is 30 or less, easing in a straight line to ×1 at 300 and after (D343: more early, the same late); other effects (buffs, barriers, durations)
+  their school's stat is 30 or less, easing in a straight line to ×1 at 300 and after (D343: more early, the same late); a staff above item level 8
+  multiplies its tool grade by its New Game+ factor (D476, `NG_STAFF_POWER`, ×1 … ×1.77); other effects (buffs, barriers, durations)
   grow on a gentler curve (×1.5 at 270, at most ×3). Shown on tool cards, the inventory, the Level up preview and the
   Spells tab.
 - Spells have a cast time (cast speed scales it; you walk slower while casting, §3.1), a cooldown and a stamina cost

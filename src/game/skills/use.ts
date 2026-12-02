@@ -5,7 +5,7 @@ import { SKILLS } from '../../data/skills';
 import { SPELLS } from '../../data/spells';
 import { runEffects } from '../effects/run';
 import { attackStaminaCost, GRADE_MULT, itemLevelFor, itemSkillCount, scalingCurve, toolGradeMult, toolMult } from '../combat/formulas';
-import { CASTING_TOOLS } from '../../data/castingTools';
+import { CASTING_TOOLS, toolNgPower } from '../../data/castingTools';
 import { RARITY_POWER } from '../../data/proficiency';
 import { buffSum, CHILL_SPEED_PLAYER } from '../combat/state';
 import { dist } from '../../engine/math';
@@ -100,7 +100,7 @@ export function toolSpellSkill(item: Item, stats: Pick<Stats, 'brain' | 'prayer'
   const def = CASTING_TOOLS[item.baseId];
   if (!def) return 0;
   const stat = def.school === 'brain' ? stats.brain : stats.prayer;
-  return Math.round(100 * toolMult(def.grade, item.ilvl) * RARITY_POWER[item.rarity] * reinforceDmgMult(item.plus) * (1 + toolGradeMult(def) * scalingCurve(stat) * (boost[def.school] ?? 1)));
+  return Math.round(100 * toolMult(def.grade, item.ilvl) * toolNgPower(def, item.ilvl) * RARITY_POWER[item.rarity] * reinforceDmgMult(item.plus) * (1 + toolGradeMult(def) * scalingCurve(stat) * (boost[def.school] ?? 1)));
 }
 
 /** The power multiplier of a spell for this caster: Brain/Prayer curve × casting tool (GAME_DESIGN §3.1). */
