@@ -5,7 +5,7 @@ Binding of Isaac and Diablo 3: top-down procedurally generated arena rooms, six 
 Slicey, Brain, Prayer), weapons with three cooldown skills, spells on staffs and talismans, bonfires and a
 flask, red (unblockable) and blue (piercing, un-dodgeable) attacks, loot rarities and gems, mimics, ten
 classes, ten save files, New Game+, and four-player online co-op. Hosted at
-`https://josephjackman.com/games/dungeonjoe/` on GitHub Pages.
+`https://josephjackman.com/games/dungeonjoe/` (the /games/ site publishes this repo's `ready` branch).
 
 ## How we work
 
@@ -41,7 +41,7 @@ decisions later ones replaced). Where a doc and the code disagree, the code is t
 ## Stack (locked, D6–D8, D13)
 
 Vite + TypeScript strict · Canvas 2D · no framework, no engine · Trystero (WebRTC) · Web Audio
-synthesis · Vitest · Playwright · GitHub Actions → GitHub Pages (`base: '/games/dungeonjoe/'`).
+synthesis · Vitest · Playwright · GitHub Actions → `ready` branch → the /games/ site (`base: '/games/dungeonjoe/'`).
 
 ## Rules that are easy to break
 
@@ -57,7 +57,7 @@ synthesis · Vitest · Playwright · GitHub Actions → GitHub Pages (`base: '/g
 
 ```powershell
 npm run dev          # Vite dev server (preview it in the desktop app's browser pane)
-npm run build        # production build to dist/ (deployed by .github/workflows/deploy.yml)
+npm run build        # production build to dist/ (shipped by .github/workflows/ready.yml, see README)
 npm run preview      # serve dist/ locally under /games/dungeonjoe/
 npm run typecheck; npm run lint; npm test
 npm run test:e2e     # Playwright in Chromium and Firefox (boot, create character, tutorial, loopback co-op join, save round-trip)

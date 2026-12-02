@@ -44,6 +44,7 @@ git config --global user.name "Joseph Jackman"; git config --global user.email "
 ## 5. One thing only you can do (after M0 creates the repo)
 
 On GitHub: **games repo (was DungeonJoe, D48) → Settings → Pages → Build and deployment → Source: GitHub Actions**.
+(Since D477 the game has its own repo, `dungeonjoe`, and the `games` repo is only the /games/ site.)
 Until this is set, the deploy workflow cannot publish. You can do it as soon as the repo appears (the
 build keeps going without it) or at the end.
 

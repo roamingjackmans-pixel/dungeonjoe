@@ -6,7 +6,7 @@ and talismans, bonfires and a Thermos, Red attacks you cannot block and Piercing
 mimics, gems, ten classes, ten save files, eight zones with eight bosses, New Game+, and four-player
 online co-op. Everything is drawn and synthesized in code: no images, fonts or audio files.
 
-Plays at **https://josephjackman.com/games/dungeonjoe/** (GitHub Pages, from the `games` repository).
+Plays at **https://josephjackman.com/games/dungeonjoe/**.
 
 ## How to run it locally
 
@@ -30,9 +30,11 @@ npm run balance                                # bot campaigns through all 8 zon
 
 ## How it deploys
 
-Every push to `main` runs `.github/workflows/deploy.yml`: install, type check, lint, unit tests, build,
-then publish to GitHub Pages under `/games/dungeonjoe/` (with a small `/games/` hub page). One-time setting
-on GitHub, in the `games` repository: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+Every push to `main` runs `.github/workflows/ready.yml`: install, type check, lint, unit tests, build, then the
+built game goes to `site/` on the `ready` branch. The /games/ site (repository `roamingjackmans-pixel/games`,
+checked out at `C:\dev\GamesSite`) publishes it at `/games/dungeonjoe/` within 10 minutes, or right away with
+`gh workflow run deploy.yml -R roamingjackmans-pixel/games`. The games page itself (cards, clips, the other
+games) lives in that repository, not here. Until 2026-12-02 the two were one repository (D477).
 
 ## Playing together (online co-op, up to 4)
 
