@@ -146,7 +146,8 @@ itemLevel   = z + 8c                                                         (D2
 
 **NG+ boss HP** is also sized to a fight length (D301, `NG_BOSS_HP`): the balance report's median build, hitting
 nonstop, needs about **5 minutes** for a zone 1–7 boss and **8** for the Landlord at NG+1, and about **8** and **11**
-minutes from NG+2 on.
+minutes from NG+2 on. The owner's trims below shorten that at NG+1–NG+6, and since D475 the build that has to take that
+long is the decent build *with gems* (see "Sized for builds with gems").
 
 | Boss zone | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
@@ -161,6 +162,28 @@ NG+3, 0.7, 0.8, 0.9, and NG+7 on is the plain curve. A boss now grows about 1.9�
 
 **Zone 3 and 4 bosses, NG+1** (D367): they have 15% more HP than the halved NG+1 bosses of D353 (`NG_BOSS_ZONE_HP_TRIM`),
 so the Bloatking has about 99,500 and Vexthorn about 113,900 in total; the random encounter boss follows when it is met in zone 3 or 4.
+
+**Sized for builds with gems** (D475): every curve on this page was measured on the balance report's plain build, with
+no gems and (left over from before D311 raised the cap to 999) no stat past 99. A player with a socketed weapon cleared
+New Game+ 1.2× (NG+1 zone 1) to 9× (NG+10) faster than meant. A last factor by cycle and zone (`NG_GEAR_HP` in
+`data/roles.ts`, applied in `enemyFullHp` to every NG+ enemy and boss except special bodies; bosses by their own zone, so
+the random encounter boss and Wave Rush follow) sizes them for the **decent build**: the report's eight builds at the
+zone's expected level with both weapon sockets filled (a caster's casting tool when that serves it better), each gem
+with the cycle's perk count (one in NG+1 zone 1, then two; two in NG+2 zone 1, then three) of the families that raise
+that build's damage most (Ember + Brutal + Vigor for weapons, Vigor + Quicksilver + Tempo in a casting tool), at the
+zone's average gem level and roll, stats up to 999. **Room enemies**: that build's median kill time is what the plain
+build's was. **Bosses**: its median, hitting nonstop, takes the owner's fight length: **2.5 minutes** (the Landlord 4)
+at NG+1, **4** (5.5) at NG+2, 4.8 / 5.6 / 6.4 / 7.2 over NG+3–NG+6, **8** (11) at NG+7, and 8.5, 9, **9.5** (13.5) for
+NG+8–NG+10 (D301 and D311 with the D353, D354 and D367 trims). `npm run balance:hpfit` refits the table after any
+change to gems, builds or enemy HP.
+
+| Cycle | NG+1 | NG+2 | NG+3 | NG+4 | NG+5 | NG+6 | NG+7 | NG+10 on |
+|---|---|---|---|---|---|---|---|---|
+| Room enemies × | 1.21–1.57 | 1.59–2.93 | 3.11–3.71 | 3.77–4.40 | 4.47–5.08 | 5.15–5.87 | 5.95–6.69 | 8.40–9.10 |
+| Bosses × | 1.76–2.38 | 2.36–4.03 | 4.11–5.32 | 5.09–5.82 | 5.95–6.90 | 6.80–7.88 | 7.63–8.88 | 10.73–12.72 |
+
+Gems do not raise spell damage, so casters gain least from them: on NG+2 bosses the report's Brain and Prayer casters
+take about 2–5× the target and its melee builds about half.
 
 **Zone 3 room enemies** (D363): the enemies a zone 3 room's waves spawn (Elites too, every cycle) hit **25% harder** than the
 curve gives them (`ZONE_ROOM_ENEMY_DMG` in `data/roles.ts`). The Bloatking, what he summons in his arena, Mimics and
@@ -181,7 +204,7 @@ soft cap either way, so the factors go to 1.
 
 **Early New Game+ trim** (D352): room enemies (Elites too; not bosses or special NPCs) lose a further share of HP in the first
 NG+ zones, after every curve above (`NG_ENEMY_HP_TRIM` in `data/roles.ts`): NG+1 zone 1 −60%, zone 2 −44%, zone 3 −25%,
-zone 4 −16%; NG+2 zone 1 −15%. Zone average HP lands at 780 / 987 / 1,518 / 1,916 (NG+1 zones 1–4; zones 3 and 4 got 15% back, D366) and 4,747 (NG+2 zone 1).
+zone 4 −16%; NG+2 zone 1 −15%. Zone average HP lands at 780 / 987 / 1,518 / 1,916 (NG+1 zones 1–4; zones 3 and 4 got 15% back, D366) and 4,747 (NG+2 zone 1), before D475's factor.
 
 **NG+ level growth** (D307): New Game+ levels go further than the first playthrough's, so every enemy
 and boss grows by 70% of what those levels give a player (`NG_LEVEL_COMP`, by zone; NG+3 on uses NG+2's column):

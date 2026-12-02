@@ -3,8 +3,8 @@
 // findings. Unlike `npm run balance` (bots playing whole campaigns), it does not play: it measures.
 //
 // What it assumes (stated in the report too): a player at the zone's expected level (tuning.ts EXPECTED_LEVEL; for
-// New Game+, the levels one clear of each zone buys), gear of the zone's item level with no affixes or gems, a
-// typical reinforcement, and light attacks only (skills and spells are measured on their own). Enemy resistances
+// New Game+, the levels one clear of each zone buys), gear of the zone's item level with no affixes (and from NG+1 the
+// decent build's gems, D475: builds.ts decentGear), a typical reinforcement, and light attacks only (skills and spells are measured on their own). Enemy resistances
 // and weaknesses are left out of time-to-kill.
 import { describe, it } from 'vitest';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -13,27 +13,16 @@ import { Room } from '../../src/game/room';
 import { Rng } from '../../src/engine/rng';
 import { newCharacter } from '../../src/game/player/character';
 import { spawnPlayer } from '../../src/game/player/player';
-import { castSpeedFor, spellPowerMult } from '../../src/game/skills/use';
-import { attackDamage, spawnEnemy } from '../../src/game/enemies/spawn';
-import { bossDefOf, bossPhaseCheck, phaseFloor } from '../../src/game/combat/bossPhase';
-import { GRADE_MULT, ngGrowth, attackStaminaCost, damageAfterDefense, levelCost, itemLevelFor, enemyShardMult, glowenCycleMult } from '../../src/game/combat/formulas';
+import { GRADE_MULT, ngGrowth, damageAfterDefense, itemLevelFor, glowenCycleMult } from '../../src/game/combat/formulas';
 import { EXPECTED_LEVEL, zoneShardNeed, zoneShardYield } from '../../src/game/procgen/tuning';
-import { generateZone } from '../../src/game/procgen/zone';
-import { planRoom, planShards } from '../../src/game/procgen/waves';
-import { ENEMIES, rosterOf } from '../../src/data/enemies';
-import { BOSSES } from '../../src/data/bosses';
 import { WEAPONS } from '../../src/data/weapons';
-import { SPELLS } from '../../src/data/spells';
 import { SKILLS } from '../../src/data/skills';
-import { CLASSES } from '../../src/data/classes';
-import { ROLE_STATS, SHARD_SCALE, zoneShardFactor } from '../../src/data/roles';
-import { ARMOR_SETS } from '../../src/data/armor';
 import { ARMOR_GEM_FAMILIES, GEMS, WEAPON_GEM_FAMILIES, gemDropLevel, makeGem } from '../../src/data/gems';
-import { expectedReinforce, reinforceGlowen, reinforceDmgMult as reinforceMult, MAX_REINFORCE } from '../../src/data/essence';
+import { reinforceGlowen, reinforceDmgMult as reinforceMult, MAX_REINFORCE } from '../../src/data/essence';
 import { RARITY_POWER } from '../../src/data/proficiency';
-import { makeItem } from '../../src/game/items/make';
-import type { BossDef, ClassId, DamageType, EffectDef, Gem, Item, Rarity, StatId } from '../../src/game/types';
+import type { DamageType, StatId } from '../../src/game/types';
 import { effDmg, lightDps, type Dps } from './measure';
+import { BUILDS, LEVEL_AT, SHARDS_AT, bossTargetS, buildPlayer, computeLevels, decentGear, decentPlayer, gearIlvl, item, plusFor, playerDps, rarityFor, spellRows, zoneBosses, zoneFoes, type BossRow, type FoeHit, type ZoneFoes } from './builds';
 
 const OUT = 'docs/balance/report.md';
 const CYCLES = [0, 1, 2, 3, 4, 5, 6, 7, 10] as const;
@@ -74,271 +63,6 @@ function find(severity: number, area: string, text: string, fix: string): void {
   findings.push({ severity, area, text, fix });
 }
 
-let idSeq = 0;
-const rng = new Rng('balance-report');
-function item(baseId: string, rarity: Rarity, ilvl: number, plus = 0, gems: Gem[] = []): Item {
-  const it = makeItem(baseId, rarity, ilvl, { rng, sockets: gems.length, gems });
-  it.id = `br${++idSeq}`;
-  if (plus > 0) it.plus = plus;
-  return it;
-}
-
-/** The item level a player wears: the zone's drops, or what they finished the last playthrough with if that is higher. */
-function gearIlvl(zone: number, cycle: number): number {
-  return Math.max(itemLevelFor(zone, cycle), cycle > 0 ? itemLevelFor(8, cycle - 1) : 1);
-}
-/** Expected gear for a zone and cycle (assumptions, stated in the report). */
-function rarityFor(zone: number, cycle: number): Rarity {
-  if (cycle >= 1) return 'epic';
-  return zone <= 2 ? 'uncommon' : zone <= 5 ? 'rare' : 'epic';
-}
-/** Reinforcement the Essence found by then allows (the game's own rule, D303). */
-function plusFor(zone: number, cycle: number): number {
-  return expectedReinforce(zone, cycle);
-}
-
-// ------------------------------------------------------------------ the world's side
-
-interface FoeHit {
-  dmg: number;
-  type: DamageType;
-  name: string;
-  kind: string;
-}
-function hitsOf(e: Entity, attacks: { dmgMult: number; type: DamageType; name: string; kind: string }[], phaseMult = 1): FoeHit[] {
-  return attacks.filter((a) => a.dmgMult > 0).map((a) => ({ dmg: attackDamage(e, a.dmgMult) * phaseMult, type: a.type, name: a.name, kind: a.kind }));
-}
-
-interface ZoneFoes {
-  hp: number[];
-  hits: FoeHit[];
-  perEnemyAvgHit: number[];
-  byRole: Record<string, { hp: number[]; hit: number[] }>;
-}
-function zoneFoes(zone: number, cycle: number): ZoneFoes {
-  const w = new World(`foes${zone}:${cycle}`, Room.empty());
-  const out: ZoneFoes = { hp: [], hits: [], perEnemyAvgHit: [], byRole: {} };
-  for (const d of rosterOf(zone)) {
-    const e = spawnEnemy(w, d, 640, 300, { zone, cycle, players: 1 });
-    const hs = hitsOf(e, d.attacks);
-    out.hp.push(e.hp!.max);
-    out.hits.push(...hs);
-    const avg = mean(hs.map((h) => h.dmg));
-    if (hs.length) out.perEnemyAvgHit.push(avg);
-    const role = (out.byRole[d.role] ??= { hp: [], hit: [] });
-    role.hp.push(e.hp!.max);
-    if (hs.length) role.hit.push(avg);
-  }
-  return out;
-}
-
-interface BossPhaseRow {
-  phase: number;
-  name: string;
-  hp: number;
-  hits: FoeHit[];
-}
-interface BossRow {
-  def: BossDef;
-  phases: BossPhaseRow[];
-  totalHp: number;
-}
-/** Every phase of a zone's boss, walked with the real phase code: its bar, then the clamp and the next phase. */
-function zoneBosses(zone: number, cycle: number): BossRow[] {
-  const rows: BossRow[] = [];
-  for (const def of Object.values(BOSSES).filter((b) => b.zone === zone)) {
-    const w = new World(`boss${zone}:${cycle}:${def.id}`, Room.empty());
-    const e = spawnEnemy(w, def, 640, 300, { zone, cycle, players: 1 });
-    const phases: BossPhaseRow[] = [];
-    for (let guard = 0; guard < 12; guard++) {
-      const i = e.en!.phase;
-      const live = bossDefOf(e) ?? def;
-      const ph = live.phases[i];
-      const floor = phaseFloor(e);
-      phases.push({ phase: i + 1, name: ph?.name ?? (i === 0 ? 'Opening' : `Phase ${i + 1}`), hp: e.hp!.hp - floor, hits: hitsOf(e, e.en!.phaseAttacks, ph?.dmgMult ?? 1) });
-      if (floor <= 0) break;
-      e.hp!.hp = floor;
-      bossPhaseCheck(w, e);
-      if (e.en!.phase === i) break;
-    }
-    rows.push({ def, phases, totalHp: phases.reduce((s, p) => s + p.hp, 0) });
-  }
-  return rows;
-}
-
-// ------------------------------------------------------------------ levels per cycle (Shards)
-
-function zoneShardsWithBoss(zone: number, cycle: number): number {
-  let tot = 0;
-  for (let s = 0; s < SHARD_SEEDS; s++) {
-    const L = generateZone(`BR${s}`, zone, { cycle });
-    for (const r of L.rooms)
-      tot += planShards(planRoom(L, r), (id) => ROLE_STATS[ENEMIES[id]!.role].shards * SHARD_SCALE * zoneShardFactor(zone) * (ENEMIES[id]!.mult?.shards ?? 1) * enemyShardMult(zone, cycle));
-  }
-  const rooms = tot / SHARD_SEEDS;
-  const w = new World('bossShards', Room.empty());
-  const boss = Object.values(BOSSES).find((b) => b.zone === zone);
-  const bossShards = boss ? spawnEnemy(w, boss, 640, 300, { zone, cycle, players: 1 }).en!.shards : 0;
-  return rooms + bossShards;
-}
-function levelsBought(from: number, shards: number): number {
-  let L = from;
-  let left = shards;
-  while (left >= levelCost(L) && L < 6000) {
-    left -= levelCost(L);
-    L++;
-  }
-  return L;
-}
-/** Expected level at the start of each zone: the design table for the first playthrough, then one clear of each zone. */
-const LEVEL_AT: Record<number, number[]> = {};
-const SHARDS_AT: Record<number, number[]> = {};
-function computeLevels(): void {
-  LEVEL_AT[0] = ZONES.map((z) => EXPECTED_LEVEL[z - 1]! + Math.round((EXPECTED_LEVEL[z]! - EXPECTED_LEVEL[z - 1]!) / 2));
-  let L = EXPECTED_LEVEL[8]!;
-  // every cycle up to the last one shown: each starts where the one before ended
-  for (let c = 1; c <= Math.max(...CYCLES); c++) {
-    LEVEL_AT[c] = [];
-    SHARDS_AT[c] = [];
-    for (const z of ZONES) {
-      const s = zoneShardsWithBoss(z, c);
-      SHARDS_AT[c]!.push(s);
-      const after = levelsBought(L, s);
-      LEVEL_AT[c]!.push(Math.round((L + after) / 2));
-      L = after;
-    }
-  }
-}
-
-// ------------------------------------------------------------------ the player's side
-
-interface Build {
-  name: string;
-  cls: ClassId;
-  main: string;
-  off?: string;
-  twoHanded?: boolean;
-  /** shares of the points bought */
-  split: Partial<Record<StatId, number>>;
-  caster?: 'brain' | 'prayer';
-}
-const BUILDS: Build[] = [
-  { name: 'Bonk: greathammer (2H)', cls: 'brute', main: 'greathammer', twoHanded: true, split: { bonk: 0.5, hp: 0.3, endurance: 0.2 } },
-  { name: 'Slicey: twin daggers', cls: 'duelist', main: 'twin_daggers', off: 'buckler', split: { slicey: 0.5, hp: 0.3, endurance: 0.2 } },
-  { name: 'Quality: greatsword + shield', cls: 'knight', main: 'longsword', off: 'kite_shield', split: { bonk: 0.25, slicey: 0.25, hp: 0.3, endurance: 0.2 } },
-  { name: 'Bow (Slicey)', cls: 'hunter', main: 'bow', twoHanded: true, split: { slicey: 0.5, hp: 0.3, endurance: 0.2 } },
-  { name: 'Crossbow (Bonk)', cls: 'brute', main: 'crossbow', split: { bonk: 0.5, hp: 0.3, endurance: 0.2 } },
-  { name: 'Brain caster: staff spells', cls: 'scholar', main: 'rapier', off: 'apprentice_staff', split: { brain: 0.55, hp: 0.3, endurance: 0.15 }, caster: 'brain' },
-  // D395: the S staff, on the staffs' flatter scaling table
-  { name: "Brain caster: S staff (Archmagister's Rod)", cls: 'scholar', main: 'rapier', off: 'archmagister_rod', split: { brain: 0.55, hp: 0.3, endurance: 0.15 }, caster: 'brain' },
-  { name: 'Prayer caster: talisman spells', cls: 'occultist', main: 'dawn_glaive', off: 'silver_talisman', split: { prayer: 0.55, hp: 0.3, endurance: 0.15 }, caster: 'prayer' },
-];
-
-function buildPlayer(b: Build, level: number, zone: number, cycle: number, gems: Gem[] = []): { w: World; p: Entity } {
-  const c = newCharacter(b.cls, 'Bal', 'bal', new Rng(`${b.name}`));
-  const cls = CLASSES[b.cls];
-  const stats = { ...cls.stats };
-  const pts = Math.max(0, level - 1);
-  const keys = Object.keys(b.split) as StatId[];
-  let given = 0;
-  for (const k of keys) {
-    const n = Math.floor(pts * (b.split[k] ?? 0));
-    stats[k] = Math.min(99, stats[k] + n);
-    given += n;
-  }
-  // leftovers to the first stat that has room
-  for (let i = 0; given < pts && i < 600; i++) {
-    const k = keys.find((s) => stats[s] < 99) ?? 'hp';
-    if (stats[k] >= 99) break;
-    stats[k]++;
-    given++;
-  }
-  c.stats = stats;
-  c.level = level;
-  const ilvl = gearIlvl(zone, cycle);
-  const rar = rarityFor(zone, cycle);
-  const plus = plusFor(zone, cycle);
-  c.equipment.main = item(b.main, rar, ilvl, plus, gems);
-  c.equipment.off = b.off ? item(b.off, rar, ilvl, plus) : null;
-  // every build wears the zone's full medium set, blue (Rare), reinforced as far as that area allows, so a one-shot
-  // alert means the hit is too big, not that the build had no armour (a class starts with only some pieces)
-  const medium = ARMOR_SETS.find((st) => st.weight === 'medium' && st.zone === Math.min(8, zone)) ?? ARMOR_SETS.find((st) => st.weight === 'medium')!;
-  for (const sl of ['head', 'body', 'legs'] as const) c.equipment[sl] = item(`${medium.id}_${sl}`, 'rare', ilvl, plus);
-  c.twoHanded = b.twoHanded ?? false;
-  const w = new World(`pl:${b.name}:${zone}:${cycle}`, Room.empty());
-  const p = spawnPlayer(w, c, 0, true, 400, 368);
-  return { w, p };
-}
-
-interface SpellRow {
-  id: string;
-  name: string;
-  school: string;
-  dmg: number;
-  castS: number;
-  cd: number;
-  stamina: number;
-  dps: number;
-  perStam: number;
-}
-/** Seconds a spell keeps you busy: its cast plus any channel it holds you in. */
-function busyS(effs: EffectDef[]): number {
-  return effs.reduce((s, e) => s + (e.op === 'channel' ? e.durationS : 0), 0);
-}
-function spellRows(): SpellRow[] {
-  return Object.values(SPELLS)
-    .map((s) => {
-      const dmg = effDmg(s.effect, 'base');
-      const busy = Math.max(s.castS + busyS(s.effect), s.cooldownS);
-      return { id: s.id, name: s.name, school: s.school, dmg, castS: s.castS + busyS(s.effect), cd: s.cooldownS, stamina: s.stamina, dps: dmg / busy, perStam: s.stamina > 0 ? dmg / s.stamina : Infinity };
-    })
-    .filter((r) => r.dmg > 0);
-}
-
-/** A caster's spell damage per second: the best three damaging spells it can cast, cast as often as time allows. */
-function casterDps(w: World, p: Entity, school: 'brain' | 'prayer'): { dps: number; spells: string[]; spellDps: number; melee: number } {
-  const d = p.pl!.derived;
-  const stat = school === 'brain' ? d.stats.brain : d.stats.prayer;
-  const cs = castSpeedFor(w, p);
-  const options = Object.values(SPELLS)
-    .filter((s) => s.school === school && s.req <= stat && !s.weaponBuff)
-    .map((s) => {
-      const dmg = effDmg(s.effect, 'base') * spellPowerMult(p, s);
-      const castS = s.castS / cs + busyS(s.effect);
-      const cd = Math.max(castS, s.cooldownS * (1 - d.spellCdr));
-      return { s, dmg, castS, cd };
-    })
-    .filter((o) => o.dmg > 0)
-    .sort((a, b) => b.dmg / b.castS - a.dmg / a.castS);
-  let room = 1;
-  let dps = 0;
-  let stamPerS = 0;
-  const used: string[] = [];
-  for (const o of options) {
-    if (used.length >= 3 || room <= 0) break;
-    const occ = o.castS / o.cd;
-    const f = Math.min(1, room / occ);
-    dps += (f * o.dmg) / o.cd;
-    stamPerS += (f * attackStaminaCost(o.s.stamina, d.stamCost, 0, d.maxStam)) / o.cd;
-    room -= f * occ;
-    used.push(o.s.name);
-  }
-  // stamina regen caps it (with the regen delay after each spend, about 80% of the regen is usable)
-  const usable = d.regen * 0.8;
-  const cap = stamPerS > 0 ? Math.min(1, usable / stamPerS) : 1;
-  // the time and stamina the spells leave go to light attacks with the weapon in hand
-  const melee = lightDps(w, p).sustained * Math.max(0, room) * Math.max(0, 1 - stamPerS / usable);
-  return { dps: dps * cap + melee, spells: used, spellDps: dps * cap, melee };
-}
-
-function playerDps(b: Build, w: World, p: Entity): { dps: number; burst: number; note: string } {
-  if (b.caster) {
-    const c = casterDps(w, p, b.caster);
-    return { dps: c.dps, burst: c.dps, note: `${c.spells.join(', ') || 'no spell castable'}; spells ${r0(c.spellDps)} + weapon ${r0(c.melee)}` };
-  }
-  const l = lightDps(w, p);
-  return { dps: l.sustained, burst: l.burst, note: `${r0(l.perSwing)}/swing` };
-}
 
 const casterNotes = new Map<string, string[]>();
 function hitsToDie(p: Entity, h: FoeHit): number {
@@ -424,7 +148,7 @@ function section2(foes: Record<string, ZoneFoes>, bosses: Record<string, BossRow
   out('## 2. Time to kill and hits to die');
   out();
   out(
-    'Each build at the zone\'s expected level, with points split as listed, wearing the zone\'s full **medium armour set at Rare (blue)** and its weapon at the zone\'s item level (no affixes or gems), both reinforced as far as that area allows, the weapon at the rarity assumed below. **DPS** is sustained light-attack damage per second (swing until the stamina bar is empty, then wait for it to refill); casters cast their three best damaging spells as often as cooldowns, cast time and stamina allow. **TTK** = seconds of that DPS to kill the zone\'s average room enemy / its boss (all phases). **Hits** = average hits of the zone\'s room enemies / the boss\'s biggest hit to kill the build, after its defense.',
+    'Each build at the zone\'s expected level, with points split as listed, wearing the zone\'s full **medium armour set at Rare (blue)** and its weapon at the zone\'s item level (no affixes), both reinforced as far as that area allows, the weapon at the rarity assumed below. From NG+1 each build is the **decent build** the New Game+ HP is sized for (D475): both weapon sockets filled (a caster\'s casting tool if that serves it better), each gem with the cycle\'s perk count (one in the first zone of NG+1, two after; two in the first zone of NG+2, three after) of the families that raise that build\'s damage most, at the zone\'s average gem level and quality roll (listed under each cycle). Stats go to 999. **DPS** is sustained light-attack damage per second (swing until the stamina bar is empty, then wait for it to refill); casters cast their three best damaging spells as often as cooldowns, cast time and stamina allow. **TTK** = seconds of that DPS to kill the zone\'s average room enemy / its boss (all phases). **Hits** = average hits of the zone\'s room enemies / the boss\'s biggest hit to kill the build, after its defense.',
   );
   out();
   out(table(['Cycle', ...ZONES.map((z) => `Z${z}`)], CYCLES.map((c) => [cycleName(c), ...ZONES.map((z) => `L${LEVEL_AT[c]![z - 1]} · ilvl ${gearIlvl(z, c)}${gearIlvl(z, c) > itemLevelFor(z, c) ? ` (drops ${itemLevelFor(z, c)})` : ''} · ${rarityFor(z, c)} +${plusFor(z, c)}`)])));
@@ -438,7 +162,7 @@ function section2(foes: Record<string, ZoneFoes>, bosses: Record<string, BossRow
       const cells: string[] = [b.name];
       for (const z of ZONES) {
         const level = LEVEL_AT[c]![z - 1]!;
-        const { w, p } = buildPlayer(b, level, z, c);
+        const { w, p } = c >= 1 ? decentPlayer(b, level, z, c) : buildPlayer(b, level, z, c);
         const d = playerDps(b, w, p);
         if (b.caster) {
           const list = casterNotes.get(b.name) ?? [];
@@ -468,6 +192,13 @@ function section2(foes: Record<string, ZoneFoes>, bosses: Record<string, BossRow
     out();
     for (const [b, notes] of casterNotes) out(`- ${b}: ${notes.join(' · ')}`);
     casterNotes.clear();
+    if (c >= 1) {
+      const gemLine = (z: number): string => {
+        const g = decentGear(BUILDS[0]!, z, c);
+        return `Z${z} ${g.families.length}× Lv ${g.level} ${pct(g.q)}`;
+      };
+      out(`- Decent gems (two in each build's weapon or casting tool; perks, level, roll): ${ZONES.map(gemLine).join(' · ')}. Families: ${BUILDS.map((b) => { const g = decentGear(b, 5, c); return `${b.name} ${g.hand === 'off' ? '(casting tool) ' : ''}${g.families.map((x) => GEMS[x].name).join(' + ')}`; }).join('; ')}.`);
+    }
     out();
     // spread between builds
     const spreadRows: string[][] = [];
@@ -477,16 +208,17 @@ function section2(foes: Record<string, ZoneFoes>, bosses: Record<string, BossRow
       const lo = Math.min(...xs);
       const hi = Math.max(...xs);
       spreadRows.push([String(z), r0(med), r0(lo), r0(hi), r1(hi / Math.max(1, lo))]);
-      // the owner's fight lengths (D301): NG+1 5 min (the Landlord 8), NG+2 on 8 min (11); first playthrough under 5
-      const target = c <= 0 ? null : c === 1 ? (z === 8 ? 480 : 300) : z === 8 ? 660 : 480;
+      // the owner's fight lengths (D301, D311) with the owner's trims (D353, D354, D367), for the decent build (D475);
+      // first playthrough under 5 minutes
+      const target = bossTargetS(z, c);
       const bossName = (bosses[`${z}:${c}`] ?? [])[0]?.def.name ?? 'the boss';
       const bossHp = r0((bosses[`${z}:${c}`] ?? [])[0]?.totalHp ?? 0);
       if (target === null ? med > 300 : med > target * 1.25 || med < target * 0.75)
         find(
           3 + Math.min(4, med / 300),
           'Boss length',
-          `${cycleName(c)} zone ${z}: the median build needs ${r0(med)} s of nonstop hitting to kill ${bossName} (${bossHp} HP), ${r1(med / 60)} minutes before any dodging${target ? ` (target ${r1(target / 60)} min, D301)` : ''}.`,
-          target && med < target ? 'Raise its NG_BOSS_HP factor (D301).' : 'Trim its NG_BOSS_HP factor (D301), the boss HP multiplier for this cycle, or the extra phase bars.',
+          `${cycleName(c)} zone ${z}: the median build needs ${r0(med)} s of nonstop hitting to kill ${bossName} (${bossHp} HP), ${r1(med / 60)} minutes before any dodging${target ? ` (target ${r1(target / 60)} min, D301 with the owner's trims)` : ''}.`,
+          target ? 'Refit NG_GEAR_HP (`npm run balance:hpfit`, D475), or change its target (bossTargetS).' : 'Trim its boss HP multiplier for this cycle, or the extra phase bars.',
         );
       if (hi / lo > 3) {
         const iHi = ttkBossByZone[z]!.indexOf(hi);
@@ -683,7 +415,7 @@ function section6(): void {
   let base: { dps: number; hp: number; foeHp: number; foeHit: number } | null = null;
   for (const c of CYCLES) {
     for (const z of ZONES) {
-      const { w, p } = buildPlayer(b, LEVEL_AT[c]![z - 1]!, z, c);
+      const { w, p } = c >= 1 ? decentPlayer(b, LEVEL_AT[c]![z - 1]!, z, c) : buildPlayer(b, LEVEL_AT[c]![z - 1]!, z, c);
       const dps = lightDps(w, p).sustained;
       const f = zoneFoes(z, c);
       const foeHp = mean(f.hp);
@@ -707,7 +439,7 @@ function section6(): void {
 describe('balance report', () => {
   it('measures the game and writes docs/balance/report.md', () => {
     const t0 = Date.now();
-    computeLevels();
+    computeLevels(Math.max(...CYCLES));
     const foes: Record<string, ZoneFoes> = {};
     const bosses: Record<string, BossRow[]> = {};
     for (const c of CYCLES)
@@ -717,7 +449,7 @@ describe('balance report', () => {
       }
     out('# Balance report (generated)');
     out();
-    out('Written by `npm run balance:report` (tests/sim/report.sim.ts) from the live data and formulas: do not edit by hand. The curated write-up of the bot campaigns is docs/BALANCE_REPORT.md. Solo throughout; resistances and weaknesses are not in the kill times; gear has no affixes, gems or set perks unless a section says so.');
+    out('Written by `npm run balance:report` (tests/sim/report.sim.ts) from the live data and formulas: do not edit by hand. The curated write-up of the bot campaigns is docs/BALANCE_REPORT.md. Solo throughout; resistances and weaknesses are not in the kill times; gear has no affixes or set perks, and no gems in the first playthrough; from NG+1 the builds carry the gems of the decent build the New Game+ HP is sized for (D475).');
     out();
     const bodyStart = md.length;
     section1(foes, bosses);

@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { ngBossHpTrim } from '../../src/data/roles';
+import { ngBossHpTrim, ngGearHp } from '../../src/data/roles';
 import { BOSSES } from '../../src/data/bosses';
-import { enemyFullHp } from '../../src/game/enemies/spawn';
+import { enemyFullHp as fullHp } from '../../src/game/enemies/spawn';
+import type { BossDef } from '../../src/game/types';
+
+// these numbers are from before D475 sized New Game+ for a build with gems: its factor is taken back out
+const enemyFullHp = (def: BossDef, zone: number, cycle: number): number => fullHp(def, zone, cycle) / ngGearHp('boss', def.zone, cycle);
 
 // D353: zone bosses have half the HP in NG+1 and NG+2; D354: the trim climbs back to 1 by NG+7
 describe('NG+1 and NG+2 boss HP trim (D353)', () => {

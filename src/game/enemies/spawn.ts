@@ -1,6 +1,6 @@
 // Enemy creation with scaling (GAME_DESIGN §2.3, §6.4; CONTENT_ENEMIES §1).
 import { reinforceHpFactor } from '../../data/essence';
-import { ROLE_STATS, SHARD_SCALE, levelPaceComp, ngBossDmgMult, ngBossDmgTrim, ngBossHpMult, ngBossHpTrim, ngEnemyHpTrim, ngLevelComp, statCurveComp, ngZoneEnemyDmg, zoneDmgFactor, zoneShardFactor } from '../../data/roles';
+import { ROLE_STATS, SHARD_SCALE, levelPaceComp, ngBossDmgMult, ngBossDmgTrim, ngBossHpMult, ngBossHpTrim, ngEnemyHpTrim, ngGearHp, ngLevelComp, statCurveComp, ngZoneEnemyDmg, zoneDmgFactor, zoneShardFactor } from '../../data/roles';
 import { ELITE_POISE_MULT, coopHpMult, coopPoiseMult, enemyDmgMult, enemyHpMult, enemyShardMult, poiseForSize } from '../combat/formulas';
 import type { BossDef, EliteAffix, EnemyDef, Role } from '../types';
 import { newStatus, type EnemyC, type Entity, type World } from '../world';
@@ -59,6 +59,8 @@ export function enemyFullHp(def: EnemyDef | BossDef, zone: number, cycle: number
   if (!def.special) hp *= levelPaceComp('hp', zone, cycle) * (isBoss ? levelPaceComp('bossHp', zone, cycle) : 1);
   // the early New Game+ zones' room enemies were too tanky (D352)
   if (!isBoss && !def.special) hp *= ngEnemyHpTrim(zone, cycle);
+  // New Game+ sized for a decent build with gems, not the plain build every table above was measured on (D475)
+  if (!def.special) hp *= isBoss ? ngGearHp('boss', (def as BossDef).zone, cycle) : ngGearHp('room', zone, cycle);
   return hp;
 }
 

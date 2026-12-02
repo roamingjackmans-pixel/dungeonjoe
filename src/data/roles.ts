@@ -187,6 +187,37 @@ export function ngEnemyHpTrim(zone: number, cycle: number): number {
 }
 
 /**
+ * D475: New Game+ enemies and bosses sized for a decent build *with gems*. Every curve above was measured on the balance
+ * report's plain build (no gems), so a player with a socketed weapon cleared NG+ two to three times faster than meant.
+ * By cycle (cycles past the table use its last row), then zone 1–8, applied last in enemyFullHp to every NG+ enemy and
+ * boss except special NPCs. `room`: room enemies, Elites, Mimics and what bosses summon keep the kill times the plain
+ * build had; `boss`: zone bosses (the random encounter boss follows) take the owner's fight lengths (D301 / D311 with the
+ * D353 / D354 / D367 trims) for the decent build. Fitted by `npm run balance:hpfit` (tests/sim/hpfit.sim.ts), which
+ * rewrites the block between the markers.
+ */
+// NG_GEAR_HP:BEGIN
+export const NG_GEAR_HP: Record<number, { room: number[]; boss: number[] }> = {
+  1: { room: [1.212, 1.366, 1.39, 1.412, 1.446, 1.528, 1.55, 1.567], boss: [1.756, 1.943, 2.098, 2.125, 2.245, 2.366, 2.382, 2.335] },
+  2: { room: [1.588, 2.058, 2.18, 2.275, 2.462, 2.618, 2.754, 2.925], boss: [2.364, 3.035, 3.168, 3.341, 3.499, 3.63, 3.799, 4.026] },
+  3: { room: [3.109, 3.179, 3.237, 3.327, 3.451, 3.546, 3.633, 3.708], boss: [4.107, 4.217, 4.252, 4.461, 4.721, 4.932, 5.133, 5.317] },
+  4: { room: [3.766, 3.852, 3.903, 4.001, 4.125, 4.226, 4.32, 4.395], boss: [5.106, 5.107, 5.089, 5.218, 5.434, 5.567, 5.704, 5.819] },
+  5: { room: [4.471, 4.54, 4.605, 4.693, 4.815, 4.927, 4.999, 5.08], boss: [6.895, 6.386, 5.945, 6.013, 6.188, 6.344, 6.43, 6.517] },
+  6: { room: [5.151, 5.228, 5.32, 5.421, 5.573, 5.699, 5.786, 5.874], boss: [7.884, 7.339, 6.799, 6.86, 7.031, 7.117, 7.21, 7.271] },
+  7: { room: [5.948, 6.034, 6.121, 6.218, 6.362, 6.482, 6.606, 6.69], boss: [8.879, 8.228, 7.631, 7.682, 7.846, 7.944, 8.075, 8.141] },
+  8: { room: [6.774, 6.858, 6.941, 7.047, 7.198, 7.314, 7.406, 7.497], boss: [10.315, 9.522, 8.791, 8.827, 8.978, 9.047, 9.119, 9.288] },
+  9: { room: [7.587, 7.666, 7.744, 7.858, 8.012, 8.142, 8.228, 8.313], boss: [11.648, 10.72, 9.862, 9.883, 10.019, 10.083, 10.13, 10.396] },
+  10: { room: [8.398, 8.481, 8.556, 8.669, 8.812, 8.923, 9.012, 9.101], boss: [12.723, 11.696, 10.732, 10.726, 10.827, 10.845, 10.875, 11.253] },
+};
+// NG_GEAR_HP:END
+
+export function ngGearHp(kind: 'room' | 'boss', zone: number, cycle: number): number {
+  if (cycle < 1) return 1;
+  const keys = Object.keys(NG_GEAR_HP).map(Number).filter((k) => k <= cycle);
+  if (!keys.length) return 1;
+  return NG_GEAR_HP[Math.max(...keys)]![kind][Math.max(1, Math.min(8, zone)) - 1] ?? 1;
+}
+
+/**
  * D355: lifesteal heals 4× what it did. The player's total (Leeching, the Leech gem, the Hungering power, set perks,
  * weapon proficiency) is multiplied once in computeDerived, and the cards show the multiplied number (lifestealShown),
  * so saved items keep their rolls and everything still reads true.

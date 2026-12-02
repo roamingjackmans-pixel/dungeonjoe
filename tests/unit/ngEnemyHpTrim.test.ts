@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { ngEnemyHpTrim } from '../../src/data/roles';
+import { ngEnemyHpTrim, ngGearHp } from '../../src/data/roles';
 import { ENEMIES } from '../../src/data/enemies';
 import { zoneDef } from '../../src/data/zones';
 import { enemyFullHp } from '../../src/game/enemies/spawn';
 
 const avgRoster = (z: number, c: number): number => {
-  const hp = zoneDef(z).enemies.map((id) => enemyFullHp(ENEMIES[id]!, z, c));
+  // the numbers below are from before D475 sized New Game+ for a build with gems: its factor is taken back out
+  const hp = zoneDef(z).enemies.map((id) => enemyFullHp(ENEMIES[id]!, z, c) / ngGearHp('room', z, c));
   return hp.reduce((a, b) => a + b, 0) / hp.length;
 };
 
