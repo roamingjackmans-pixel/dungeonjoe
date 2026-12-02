@@ -3,7 +3,7 @@
   "id": "dungeonjoe",
   "name": "Dungeon Joe",
   "tagline": "A souls-like dungeon crawl: arena rooms, loot, bonfires and bosses",
-  "goal": "Get as deep as you can in 15 minutes. Dying sends you back to the bonfire.",
+  "goal": "Get as deep as you can before time runs out. Dying sends you back to the bonfire.",
   "scoring": "Everything × the zone it happens in: 10 a kill, 50 an Elite or Mimic, 100 a room cleared (each room once), 1,000 a Boss Rush Hour challenger, 3,000 the zone's boss, 2,000 for reaching a new zone. Dying costs only time.",
   "maxScore": 1000000,
   "pick": [2, 3],

@@ -40,7 +40,7 @@ spell and class) live in [CONTENT_ENEMIES.md](CONTENT_ENEMIES.md), [CONTENT_ITEM
 22. [Tools: debug menu, balance report, version](#22-tools-debug-menu-balance-report-version)
 23. [Not built](#23-not-built)
 24. [Wave Rush](#24-wave-rush) — the horde mode: a room per zone, a boss, the next cycle
-25. [FlashGames mode](#25-flashgames-mode) — `?flash=`: the daily 15-minute seeded speedrun, its modifiers and score
+25. [FlashGames mode](#25-flashgames-mode) — `?flash=`: the daily seeded speedrun (15 or 5 minutes), its modifiers and score
 
 ---
 
@@ -1364,9 +1364,9 @@ best cleared cycle. Co-op guests keep their own record of the host's run.
 
 ## 25. FlashGames mode
 
-**FlashGames** (`josephjackman.com/games/flashgames/`) is a daily 15-minute speedrun that rotates through the owner's
-single-player games: each day (midnight US Central) its server picks one game and 2–3 modifiers, everyone plays the same
-seeded run, and friends compare scores. Its contract is the FlashGames repo's `docs/PROTOCOL.md` (v1). Dungeon Joe's
+**FlashGames** (`josephjackman.com/games/flashgames/`) is a daily speedrun that rotates through the owner's
+single-player games: each day (midnight US Central) has a 15-minute run and a 5-minute run, each one game with 2–3
+modifiers, everyone plays the same seeded runs, and friends compare scores. Its contract is the FlashGames repo's `docs/PROTOCOL.md` (v1). Dungeon Joe's
 side (D452): `public/flash.json` (served at `/games/dungeonjoe/flash.json`), `src/flash/` (the SDK `flash-run.js` and its
 types copied unchanged, the modifiers, the run's setup, the score, the controller, its drawing) and
 `src/game/runMods.ts` (the modifiers the systems read; all neutral in the normal game, which plays exactly as before).
@@ -1387,8 +1387,8 @@ death screen gets up by itself after **3 s**, so every death costs the same 3 s 
 Notice** a death ends the run (`over(…, 'dead')`). Beating The Landlord and climbing out ends it as won, with 10 points
 for every second left.
 
-**The end.** When FlashGames' 15 minutes are up the sim stops, input is ignored and the final score shows over the
-frozen game ("TIME'S UP", the score and its line). The day's modifiers and the score so far sit in a box under the
+**The end.** When FlashGames' clock runs out (`FlashRun.limit`: 15 or 5 minutes; nothing in the run assumes either)
+the sim stops, input is ignored and the final score shows over the frozen game ("TIME'S UP", the score and its line). The day's modifiers and the score so far sit in a box under the
 minimap; there is no timer (FlashGames shows it). The canvas fills the frame as it fills a window (letterboxed 16:9).
 
 ### 25.1 Score
