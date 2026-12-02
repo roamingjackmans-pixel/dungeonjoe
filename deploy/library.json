@@ -29,6 +29,8 @@
     { "folder": "shesakeeper", "repo": "shesakeeper", "publish": "site" },
     { "folder": "ShesAKeeper", "local": "deploy/ShesAKeeper" },
     { "folder": "scaredyloafs", "repo": "scaredyloafs", "publish": "site" },
+    { "folder": "nixies", "repo": "nixies", "publish": "site" },
+    { "folder": "Nixies", "local": "deploy/Nixies" },
     { "folder": "RelentlessTear", "repo": "relentlesstear", "publish": "site" },
     { "folder": "relentlesstear", "local": "deploy/relentlesstear" }
   ]
