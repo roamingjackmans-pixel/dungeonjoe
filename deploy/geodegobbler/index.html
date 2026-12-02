@@ -6,7 +6,7 @@
 <title>Geode Gobbler</title>
 <meta name="description" content="A rootin' tootin' rock-eatin' frontier clicker. Crack geodes, eat the crunch, play saloon poker with the critters in yer belly.">
 <meta name="robots" content="noindex">
-<meta name="version" content="1.7.0">
+<meta name="version" content="1.7.1">
 <meta name="theme-color" content="#140d22">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpolygon points='50,4 92,34 78,94 22,94 8,34' fill='%23b06cff' stroke='%23fff' stroke-width='5'/%3E%3Cpolygon points='50,4 64,40 50,94 36,40' fill='%23ffffff88'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -395,7 +395,7 @@ table.lb-table tr.gold td { background: rgba(255, 207, 90, .12); } table.lb-tabl
 .played { display: flex; gap: 10px; min-height: 130px; justify-content: center; }
 .pa-msg { font-family: var(--font-display); font-size: 28px; min-height: 36px; }
 #tb-handwrap { position: relative; padding: 4px 14px 12px; }
-#tb-hand { display: flex; justify-content: center; min-height: 140px; padding-top: 22px; }
+#tb-hand { display: flex; justify-content: center; min-height: 140px; padding-top: 22px; padding-bottom: 20px; } /* room under the fan so the end cards sit above Play / Discard */
 .tb-actions { display: flex; justify-content: center; gap: 14px; align-items: center; margin-top: 6px; }
 .btn.play { background: linear-gradient(180deg, #4fa9ff, #1f6fd6); color: #fff; border-color: #9fd0ff; font-size: 18px; padding: 12px 26px; }
 .btn.discard { background: linear-gradient(180deg, #ff6f86, #c22848); color: #fff; border-color: #ffb3c0; font-size: 18px; padding: 12px 26px; }
@@ -941,13 +941,15 @@ button, .btn, .tab, .card, .critter, .cons, .bld, .upg, .icon-btn, #geode, .glim
   .tb-timer .tt-l { display: none; } /* just ⏱ 2:46 on a phone */
   .tb-restart { align-self: center; padding: 4px 10px; font-size: 11px; }
   #tb-center { padding: 2px 4px; }
-  .play-area { gap: 4px; }
+  .play-area { gap: 4px; position: relative; }
+  /* the hand's name ("Full House!") floats over the bottom of the played cards instead of keeping an empty 36px row */
+  .pa-msg { position: absolute; left: 0; right: 0; bottom: -6px; min-height: 0; font-size: 22px; text-align: center; pointer-events: none; text-shadow: 0 2px 0 #000, 0 0 10px #000; z-index: 2; }
   .played { min-height: 86px; gap: 4px; }
   #tb-handwrap { padding: 0 4px 6px; }
-  #tb-hand { min-height: 96px; padding-top: 24px; }
-  #tb-hand .card.sel { transform: translateY(-22px) rotate(0) scale(1.05); }
+  #tb-hand { min-height: 96px; padding-top: 22px; padding-bottom: 10px; } /* room under the fan's droop and tilt, so the end cards stay off the buttons */
+  #tb-hand .card.sel { transform: translateY(-20px) rotate(0) scale(1.05); }
   .tb-actions { margin-top: 0; gap: 10px; }
-  .btn.play, .btn.discard { font-size: 15px; padding: 8px 16px; }
+  .btn.play, .btn.discard { font-size: 15px; padding: 8px 14px; white-space: nowrap; }
 }
 
 /* the smallest phones (iPhone SE and friends) */
@@ -1020,7 +1022,7 @@ button, .btn, .tab, .card, .critter, .cons, .bld, .upg, .icon-btn, #geode, .glim
 <div id="toasts"></div>
 <div id="modal-root"></div>
 <div id="tip"></div>
-<div id="ver" title="built 2026-11-27">v1.7.0</div>
+<div id="ver" title="built 2026-12-02">v1.7.1</div>
 <script>
 /* ---- 00-util.js ---- */
 /* Geode Gobbler — shared namespace, math, formatting, DOM helpers */
@@ -4864,6 +4866,7 @@ G.Table = (() => {
       </div>
       <div id="tb-pack" class="hidden"></div>`;
     ['blind', 'rscore', 'progbar', 'htype', 'sp', 'sh', 'hands', 'discards', 'money', 'ante', 'roundn', 'critters', 'cons', 'center', 'hand', 'deckn', 'pack', 'play', 'discard', 'cps', 'rodeo'].forEach((k) => (el[k] = document.getElementById('tb-' + k)));
+    if (window.ResizeObserver) { let lastW = 0; new ResizeObserver(() => { const w = el.hand.clientWidth; if (w !== lastW) { lastW = w; T.fitHand(); } }).observe(el.hand); }
     el.root = root;
     el.play.onclick = () => T.play();
     el.discard.onclick = () => T.discard();
@@ -5123,12 +5126,8 @@ G.Table = (() => {
   T.renderHand = () => {
     const r = T.run;
     el.hand.innerHTML = r.hand.map((c) => T.cardHTML(c)).join('');
-    const n = r.hand.length;
     el.hand.querySelectorAll('.card').forEach((d, i) => {
       const c = r.hand[i];
-      const mid = (n - 1) / 2, off = i - mid;
-      d.style.setProperty('--rot', (off * 2.2).toFixed(1) + 'deg');
-      d.style.setProperty('--dy', (Math.abs(off) * Math.abs(off) * 1.4).toFixed(1) + 'px');
       if (sel.includes(c.uid)) d.classList.add('sel');
       const boss = E.boss(r);
       if (boss && boss.debuff && boss.debuff(c, r)) d.classList.add('debuff');
@@ -5136,10 +5135,30 @@ G.Table = (() => {
       G.UI.tip(d, cardTip(c));
       d.addEventListener('pointerdown', (e) => startDrag(e, d, 'card'));
     });
+    T.fitHand();
     T.updatePreview();
     el.play.disabled = busy || !sel.length || r.hands <= 0;
     el.discard.disabled = busy || !sel.length || r.discards <= 0;
     T.renderSide();
+  };
+  // squeeze the overlap so every card is on screen, however many there are (and re-fit when the screen turns)
+  T.fitHand = () => {
+    const box = el.hand; if (!box) return;
+    const cards = box.querySelectorAll('.card'), n = cards.length; if (!n) return;
+    // the fan: a gentle curve, capped so a big hand (Juggle Tag, +hand size) never droops onto the Play / Discard buttons
+    const mid = (n - 1) / 2, phone = innerWidth < 900;
+    const maxRot = Math.min(mid * 2.2, phone ? 7 : 11), maxDy = Math.min(mid * mid * 1.4, phone ? 7 : 16);
+    cards.forEach((d, i) => {
+      const t = mid ? (i - mid) / mid : 0;
+      d.style.setProperty('--rot', (t * maxRot).toFixed(1) + 'deg');
+      d.style.setProperty('--dy', (t * t * maxDy).toFixed(1) + 'px');
+      d.style.marginLeft = d.style.marginRight = '';
+    });
+    const w = cards[0].offsetWidth, base = parseFloat(getComputedStyle(cards[0]).marginLeft) || 0;
+    const room = box.clientWidth - 16; // a little slack for the tilt of the end cards
+    if (n < 2 || !w || !room) return;
+    const m = Math.min(base, (room - n * w) / (2 * (n - 1)));
+    if (m < base) cards.forEach((d) => (d.style.marginLeft = d.style.marginRight = m.toFixed(1) + 'px'));
   };
   const toggleSel = (uid) => {
     const r = T.run;
